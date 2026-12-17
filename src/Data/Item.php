@@ -11,6 +11,7 @@ use TechPos\FelGt\Support\Validation;
 /**
  * Linea del documento. Los importes son cadenas decimales. Los totales se calculan con TaxCalculator.
  * Regla de esta version: como maximo un impuesto porcentual por item.
+ * Un item sin impuesto exige `withoutTax = true` y `taxes = []`; Document decide si el tipo lo admite.
  */
 final readonly class Item
 {
@@ -25,6 +26,7 @@ final readonly class Item
         public string $unitPrice,
         public string $discount = '0',
         public array $taxes = [],
+        public bool $withoutTax = false,
     ) {
         $errors = [];
 
@@ -48,7 +50,11 @@ final readonly class Item
             $errors[] = 'item.descuento: decimal no negativo';
         }
 
-        if ($taxes === []) {
+        if ($withoutTax && $taxes !== []) {
+            $errors[] = 'item.impuestos: un item sin impuesto no lleva impuestos';
+        }
+
+        if ($taxes === [] && !$withoutTax) {
             $errors[] = 'item.impuestos: al menos un impuesto';
         }
 

@@ -26,6 +26,7 @@ use TechPos\FelGt\Support\Money;
  * - Precios sin IVA: base = neto; impuesto porcentual = base x tasa (escala 6); el total de linea
  *   es base + impuestos.
  * - Totales de documento: suma de totales de linea y de impuestos por nombre, redondeados a 2.
+ * - Item sin impuesto (`withoutTax`, sin `taxes`): base = neto, sin impuestos, total de linea = neto.
  *
  * Calculadoras especiales (exportacion, donacion, especial) quedan fuera de esta version.
  */

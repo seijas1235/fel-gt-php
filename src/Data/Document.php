@@ -63,6 +63,12 @@ final readonly class Document
 
                 break;
             }
+
+            if ($item->withoutTax && !$type->allowsItemsWithoutTax()) {
+                $errors[] = 'documento.items: item sin impuesto solo admitido en FPEQ, FCAP, NABN, RECI y RDON';
+
+                break;
+            }
         }
 
         if ($type->requiresReferenceNote() && $referenceNote === null) {

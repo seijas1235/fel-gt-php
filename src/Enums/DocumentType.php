@@ -43,4 +43,17 @@ enum DocumentType: string
             default => false,
         };
     }
+
+    /**
+     * Indica si el tipo admite ítems sin impuesto (`Item::$withoutTax`). Régimen simplificado (FPEQ, FCAP)
+     * y los tipos sin IVA de la matriz 2.4.6 (NABN, RECI, RDON) no llevan impuesto en la línea.
+     */
+    public function allowsItemsWithoutTax(): bool
+    {
+        return match ($this) {
+            self::SmallTaxpayerInvoice, self::SmallTaxpayerCambiaria,
+            self::CreditAdvice, self::Receipt, self::DonationReceipt => true,
+            default => false,
+        };
+    }
 }

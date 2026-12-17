@@ -12,6 +12,10 @@
             <!-- Opt-in: se omiten sin variables FEL_GT_INTEGRATION_*. Ver README, seccion Pruebas. -->
             <directory>tests/Integration</directory>
         </testsuite>
+        <testsuite name="Schema">
+            <!-- Opt-in: se omite sin FEL_GT_NUC_SCHEMA_JSON. Ver README, seccion Pruebas. -->
+            <directory>tests/Schema</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>

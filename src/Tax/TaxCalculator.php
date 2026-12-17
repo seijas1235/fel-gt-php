@@ -11,6 +11,7 @@ use TechPos\FelGt\Data\ItemTotals;
 use TechPos\FelGt\Data\Tax;
 use TechPos\FelGt\Data\TaxAmount;
 use TechPos\FelGt\Enums\PricePolicy;
+use TechPos\FelGt\Enums\Rounding;
 use TechPos\FelGt\Exceptions\ValidationException;
 use TechPos\FelGt\Support\Money;
 
@@ -18,6 +19,10 @@ use TechPos\FelGt\Support\Money;
  * Calculo de impuestos y totales (regimen general) con bcmath.
  *
  * Reglas:
+ * Modo `Rounding::PerLine` (por defecto): las lineas se calculan a 2 decimales, el IVA incluido se extrae
+ * como MontoGravable = round(neto / 1.12, 2) y MontoImpuesto = round(MontoGravable x 0.12, 2), y los
+ * totales suman las lineas ya redondeadas. Modo `Rounding::PerDocument`: lo que sigue.
+ *
  * - Importe bruto = cantidad x precio unitario; neto = bruto - descuento (escala 6).
  * - Impuesto por unidad = cantidad x monto por unidad (escala 6).
  * - Precios con IVA incluido: el impuesto porcentual se extrae del neto una vez
@@ -32,19 +37,29 @@ use TechPos\FelGt\Support\Money;
  */
 final class TaxCalculator
 {
+    public function __construct(private readonly Rounding $rounding = Rounding::PerLine)
+    {
+    }
+
+    public function rounding(): Rounding
+    {
+        return $this->rounding;
+    }
+
     public function calculateItem(Item $item, PricePolicy $policy): ItemTotals
     {
-        $scale = Money::LINE_SCALE;
+        $scale = $this->rounding === Rounding::PerLine ? Money::TOTAL_SCALE : Money::LINE_SCALE;
+        $discount = Money::round($item->discount, $scale);
         $gross = Money::round(Money::mul($item->quantity, $item->unitPrice), $scale);
 
-        if (Money::compare($item->discount, $gross) > 0) {
+        if (Money::compare($discount, $gross) > 0) {
             throw ValidationException::withErrors([
                 'descuento: mayor que el importe bruto del ítem "' . $item->description . '"',
             ]);
         }
 
-        $net = Money::round(Money::sub($gross, $item->discount), $scale);
-        $perUnitTotal = $this->perUnitTotal($item);
+        $net = Money::round(Money::sub($gross, $discount), $scale);
+        $perUnitTotal = $this->perUnitTotal($item, $scale);
         $percentageTax = $item->percentageTax();
 
         if ($policy === PricePolicy::VatIncluded) {
@@ -58,7 +73,9 @@ final class TaxCalculator
 
             if ($percentageTax !== null) {
                 $base = Money::round(Money::div($taxable, Money::add('1', (string) $percentageTax->rate)), $scale);
-                $percentageAmount = Money::round(Money::sub($taxable, $base), $scale);
+                $percentageAmount = $this->rounding === Rounding::PerLine
+                    ? Money::round(Money::mul($base, (string) $percentageTax->rate), $scale)
+                    : Money::round(Money::sub($taxable, $base), $scale);
             } else {
                 $base = $taxable;
                 $percentageAmount = Money::round('0', $scale);
@@ -76,12 +93,12 @@ final class TaxCalculator
         $taxes = [];
 
         foreach ($item->taxes as $tax) {
-            $taxes[] = $this->taxAmount($item, $tax, $base, $percentageAmount);
+            $taxes[] = $this->taxAmount($item, $tax, $base, $percentageAmount, $scale);
         }
 
         return new ItemTotals(
             gross: $gross,
-            discount: Money::round($item->discount, $scale),
+            discount: $discount,
             net: $net,
             base: $base,
             lineTotal: $lineTotal,
@@ -116,28 +133,28 @@ final class TaxCalculator
         return new DocumentTotals($grandTotal, $taxTotals, $lines);
     }
 
-    private function perUnitTotal(Item $item): string
+    private function perUnitTotal(Item $item, int $scale): string
     {
         $total = '0';
 
         foreach ($item->taxes as $tax) {
             if (!$tax->isExempt() && !$tax->isPercentage()) {
-                $total = Money::add($total, $this->perUnitAmount($item, $tax));
+                $total = Money::add($total, $this->perUnitAmount($item, $tax, $scale));
             }
         }
 
-        return Money::round($total, Money::LINE_SCALE);
+        return Money::round($total, $scale);
     }
 
-    private function perUnitAmount(Item $item, Tax $tax): string
+    private function perUnitAmount(Item $item, Tax $tax, int $scale): string
     {
-        return Money::round(Money::mul($item->quantity, (string) $tax->perUnitAmount), Money::LINE_SCALE);
+        return Money::round(Money::mul($item->quantity, (string) $tax->perUnitAmount), $scale);
     }
 
-    private function taxAmount(Item $item, Tax $tax, string $base, string $percentageAmount): TaxAmount
+    private function taxAmount(Item $item, Tax $tax, string $base, string $percentageAmount, int $scale): TaxAmount
     {
         if ($tax->isExempt()) {
-            return new TaxAmount($tax->type, $tax->unitCode, $base, Money::round('0', Money::LINE_SCALE));
+            return new TaxAmount($tax->type, $tax->unitCode, $base, Money::round('0', $scale));
         }
 
         if ($tax->isPercentage()) {
@@ -148,7 +165,7 @@ final class TaxCalculator
             $tax->type,
             $tax->unitCode,
             $base,
-            $this->perUnitAmount($item, $tax),
+            $this->perUnitAmount($item, $tax, $scale),
             $item->quantity,
         );
     }

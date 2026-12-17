@@ -16,6 +16,7 @@ use TechPos\FelGt\Enums\DocumentType;
 use TechPos\FelGt\Enums\IdentificationType;
 use TechPos\FelGt\Enums\ItemType;
 use TechPos\FelGt\Enums\PricePolicy;
+use TechPos\FelGt\Enums\Rounding;
 use TechPos\FelGt\Enums\TaxType;
 use TechPos\FelGt\Enums\VatAffiliation;
 use TechPos\FelGt\Exceptions\ValidationException;
@@ -30,7 +31,107 @@ final class TaxCalculatorTest extends TestCase
     {
         parent::setUp();
 
-        $this->calculator = new TaxCalculator();
+        // Las pruebas de esta clase verifican el modo alterno per_document (6 decimales por linea).
+        // El modo por defecto per_line tiene sus propias pruebas al final.
+        $this->calculator = new TaxCalculator(Rounding::PerDocument);
+    }
+
+    public function test_default_rounding_is_per_line(): void
+    {
+        $this->assertSame(Rounding::PerLine, (new TaxCalculator())->rounding());
+    }
+
+    public function test_per_line_two_lines_of_one_quetzal_give_vat_of_twenty_two_cents(): void
+    {
+        $document = $this->document([
+            $this->item('1', '1.00', tax: Tax::ivaAfecto()),
+            $this->item('1', '1.00', tax: Tax::ivaAfecto()),
+        ]);
+
+        $totals = (new TaxCalculator())->calculateDocument($document);
+
+        $this->assertSame('0.89', $totals->lines[0]->base);
+        $this->assertSame('0.11', $totals->lines[0]->taxes[0]->amount);
+        $this->assertSame('1.00', $totals->lines[0]->lineTotal);
+        $this->assertSame('0.22', $totals->taxTotals['IVA']);
+        $this->assertSame('2.00', $totals->grandTotal);
+    }
+
+    public function test_per_document_two_lines_of_one_quetzal_keep_the_old_result(): void
+    {
+        $document = $this->document([
+            $this->item('1', '1.00', tax: Tax::ivaAfecto()),
+            $this->item('1', '1.00', tax: Tax::ivaAfecto()),
+        ]);
+
+        $totals = $this->calculator->calculateDocument($document);
+
+        $this->assertSame('0.21', $totals->taxTotals['IVA']);
+    }
+
+    public function test_per_line_single_line_of_122_gives_vat_of_13_07(): void
+    {
+        $totals = (new TaxCalculator())->calculateItem($this->item('1', '122.00', tax: Tax::ivaAfecto()), PricePolicy::VatIncluded);
+
+        $this->assertSame('108.93', $totals->base);
+        $this->assertSame('13.07', $totals->taxes[0]->amount);
+        $this->assertSame('122.00', $totals->lineTotal);
+    }
+
+    public function test_per_line_vat_total_is_the_sum_of_rounded_lines(): void
+    {
+        $items = array_fill(0, 10, $this->item('1', '1.00', tax: Tax::ivaAfecto()));
+
+        $perLine = (new TaxCalculator(Rounding::PerLine))->calculateDocument($this->document($items));
+        $perDocument = (new TaxCalculator(Rounding::PerDocument))->calculateDocument($this->document($items));
+
+        $this->assertSame('1.10', $perLine->taxTotals['IVA']);
+        $this->assertSame('1.07', $perDocument->taxTotals['IVA']);
+        $this->assertSame('10.00', $perLine->grandTotal);
+        $this->assertSame('10.00', $perDocument->grandTotal);
+    }
+
+    public function test_per_line_vat_excluded_adds_rounded_vat_on_top(): void
+    {
+        $calculator = new TaxCalculator();
+
+        $simple = $calculator->calculateItem($this->item('2', '100.00', tax: Tax::ivaAfecto()), PricePolicy::VatExcluded);
+        $cents = $calculator->calculateItem($this->item('1', '0.33', tax: Tax::ivaAfecto()), PricePolicy::VatExcluded);
+
+        $this->assertSame('200.00', $simple->base);
+        $this->assertSame('24.00', $simple->taxes[0]->amount);
+        $this->assertSame('224.00', $simple->lineTotal);
+        $this->assertSame('0.33', $cents->base);
+        $this->assertSame('0.04', $cents->taxes[0]->amount);
+        $this->assertSame('0.37', $cents->lineTotal);
+    }
+
+    public function test_per_line_exempt_item_has_vat_zero_in_both_policies(): void
+    {
+        $calculator = new TaxCalculator();
+        $exempt = $this->item('3', '10.00', discount: '5', tax: Tax::exempt(TaxType::Iva));
+
+        $included = $calculator->calculateItem($exempt, PricePolicy::VatIncluded);
+        $excluded = $calculator->calculateItem($exempt, PricePolicy::VatExcluded);
+
+        $this->assertSame('25.00', $included->base);
+        $this->assertSame('0.00', $included->taxes[0]->amount);
+        $this->assertSame('25.00', $included->lineTotal);
+        $this->assertSame('25.00', $excluded->lineTotal);
+        $this->assertSame(Tax::UNIT_EXEMPT, $excluded->taxes[0]->unitCode);
+    }
+
+    public function test_per_line_discount_is_rounded_to_two_decimals_before_the_tax(): void
+    {
+        $totals = (new TaxCalculator())->calculateItem(
+            $this->item('1', '100.00', discount: '10', tax: Tax::ivaAfecto()),
+            PricePolicy::VatIncluded,
+        );
+
+        $this->assertSame('10.00', $totals->discount);
+        $this->assertSame('80.36', $totals->base);
+        $this->assertSame('9.64', $totals->taxes[0]->amount);
+        $this->assertSame('90.00', $totals->lineTotal);
     }
 
     public function test_iva_included_extracts_base_from_the_total(): void

@@ -255,6 +255,16 @@ vendor/bin/phpunit                       # unitarias; las de integración se omi
 vendor/bin/phpunit --testsuite=Unit      # solo unitarias
 ```
 
+- **Validación contra el esquema oficial NUC** (`tests/Schema`, suite `Schema`): valida el JSON que genera el
+  driver Digifact contra `NUCSchema.json`. El esquema no viene en el repositorio. Descárguelo de
+  <https://documentacion.digifact.com/gt/nuc/esquemas> y apunte la variable `FEL_GT_NUC_SCHEMA_JSON` a él. Sin
+  la variable, o si el archivo no existe, la suite se omite.
+
+```bash
+FEL_GT_NUC_SCHEMA_JSON=/ruta/a/NUCSchema.json vendor/bin/phpunit --testsuite=Schema   # Git Bash
+$env:FEL_GT_NUC_SCHEMA_JSON='C:\ruta\a\NUCSchema.json'; vendor/bin/phpunit --testsuite=Schema   # PowerShell
+```
+
 ## Arquitectura
 
 Núcleo agnóstico (DTO, enums, catálogos, validadores, impuestos) y drivers que implementan `Provider`. El núcleo

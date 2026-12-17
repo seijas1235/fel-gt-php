@@ -208,6 +208,51 @@ revisión; cualquier discrepancia de detalle debe contrastarse con el portal ant
 18. **Token:** la documentación pide pedir un token nuevo ante 401. Ya está implementado (`DigifactClient::call`), con una
     renovación por llamada.
 
+## Validación contra el esquema oficial NUC (2026-12-17)
+
+Suite `Schema` (`tests/Schema/DigifactNucSchemaTest.php`): valida el JSON que genera `DigifactJsonBuilder`
+contra `NUCSchema.json` (JSON Schema draft-04, validador `justinrainbow/json-schema` como dependencia de
+desarrollo). El esquema no se versiona en el repositorio: se descarga de
+https://documentacion.digifact.com/gt/nuc/esquemas y se apunta con `FEL_GT_NUC_SCHEMA_JSON`. Sin la variable
+la suite se omite.
+
+Casos: FACT, FCAM, FPEQ, FESP, NCRE, NDEB, NABN y RECI (con ítems sin impuesto en FPEQ, NABN y RECI), más una
+FACT con descuento y consumidor final (`CF`) y una FACT con varias líneas y CUI. Un caso negativo comprueba que el
+validador rechaza un `Seller` sin `Name`. No cubre el NCRE total (`cert/ncredtotal`) ni la anulación
+(`CancelFelGT`): no son JSON NUC y el esquema no los describe.
+
+Resultado: los 11 casos pasan con el esquema oficial. No se cambió el driver ni el esquema.
+
+Hallazgos del esquema:
+
+1. **Obligatorios:** raíz (`Version`, `CountryCode`, `Header`, `Seller`, `Buyer`, `Items`, `Totals`),
+   `Header` (`DocType`, `IssuedDateTime` date-time), `Seller` (`TaxID`, `Name`), `Seller.BranchInfo`
+   (`AddressInfo`), `AddressInfo` (`Country`), `Items[]` (`Price`, `Totals`), `Totals` (`TotalItem`), `Totals`
+   raíz (`GrandTotal`), `GrandTotal` (`InvoiceTotal`). El builder los envía todos.
+2. **Enumeraciones:** el esquema **no define ninguna**. `DocType`, `Currency`, `TaxIDType`, `Code` y `Type` son
+   `string` libres. El XSD tampoco (`DocType` es `xs:string`). Por eso el esquema no resuelve **FACM frente a
+   FCAM**: el driver usa `FCAM` (`DocumentType::CambiariaInvoice`), como indica la sección de alcance. Sigue
+   pendiente de confirmar con Digifact o el ambiente de pruebas. Sin cambios.
+3. **Impuestos:** `Items[].Taxes`, `Totals.TotalTaxes` y `Discounts` aceptan `null`. `Tax` y `Discount` tienen
+   `minItems 1` y `TotalTax` `minItems 0`. Los ítems sin impuesto (FPEQ, NABN, RECI) van con `Taxes: null`, y el
+   total lleva IVA `0.00`: el esquema lo admite. Coincide con el XSD (`Taxes minOccurs=0`).
+4. **Ítems:** `Items` tiene `minItems 1` y `maxItems 2000`. **Defecto real sin resolver:** NABN y RECI sin
+   ítems (`Items: []`) incumplen el esquema (verificado: `/Items | There must be a minimum of 1 items`). El
+   driver los admite en `Document` y en `certify()`. Corregirlo exige una decisión de producto (qué enviar
+   cuando no hay ítems), no un ajuste de formato. Queda como duda 5 y como pendiente.
+5. **Longitudes:** los `maxItems` que importan (`AdditionlInfo` 50, `AdditionalInfo` del documento 25,
+   `Discount` 5, `Tax` 15, `Charge` 10) no se alcanzan con el builder actual. `Items` (2000) tampoco, aunque
+   no se valida el máximo de líneas en el dominio.
+6. **Importes y fechas:** `Money` del XSD es `\d*\.\d{2,6}` con mínimo 0; `Qty` tiene mínimo exclusivo 0. El
+   JSON solo exige `number|string` y mínimo 0 en los montos. Los importes que genera el builder cumplen el XSD
+   (2 decimales en totales y 6 en líneas, `Money::round`). `IssuedDateTime` lleva offset (`-06:00`) y pasa
+   `format: date-time`.
+7. **Otros:** `CountryCode` lleva `"maximum": 1`, que no aplica a cadenas. Los nombres `AdditionlInfo`,
+   `AditionalInfo` y `AditionalData` figuran en el esquema tal cual, así que el envío literal es correcto.
+
+Defectos corregidos en el driver: ninguno (el esquema no mostró campos faltantes, tipos ni enumeraciones
+incorrectos en los casos cubiertos).
+
 ## Pendientes fuera de F4
 
 - Parte A de F3 (ítems sin impuesto): resuelta con `Item::$withoutTax` y `DocumentType::allowsItemsWithoutTax()`.

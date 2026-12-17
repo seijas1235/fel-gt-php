@@ -9,6 +9,7 @@ use Illuminate\Http\Client\Response;
 use TechPos\FelGt\Data\IssueResult;
 use TechPos\FelGt\Data\VoidResult;
 use TechPos\FelGt\Exceptions\AuthenticationException;
+use TechPos\FelGt\Exceptions\InvalidResponseException;
 use TechPos\FelGt\Exceptions\RejectedByCertifierException;
 use TechPos\FelGt\Exceptions\ServiceUnavailableException;
 use TechPos\FelGt\Support\GuatemalaClock;
@@ -90,15 +91,46 @@ final class ResponseParser
             throw new ServiceUnavailableException('Respuesta de Infile sin UUID de autorización.');
         }
 
+        $certifiedXml = $this->certifiedXml($body);
+
         return new IssueResult(
             success: true,
             uuid: $uuid,
             series: $this->string($body, 'serie'),
             number: $this->string($body, 'numero'),
             certifiedAt: $this->date($body['fecha'] ?? null),
-            certifiedXml: is_string($body['xml_certificado'] ?? null) ? $body['xml_certificado'] : null,
+            certifiedXml: $certifiedXml,
             response: $body,
         );
+    }
+
+    /**
+     * XML certificado de una respuesta exitosa. Es obligatorio: el consumidor lo necesita (libros de IVA).
+     * Infile lo entrega como texto XML; si llegara en base64 se decodifica.
+     *
+     * @param array<string, mixed> $body
+     *
+     * @throws InvalidResponseException si la respuesta exitosa no trae `xml_certificado`
+     */
+    private function certifiedXml(array $body): string
+    {
+        $xml = $body['xml_certificado'] ?? null;
+
+        if (!is_string($xml) || trim($xml) === '') {
+            throw new InvalidResponseException('Respuesta de Infile sin el XML certificado (xml_certificado); el documento puede estar certificado: consultarlo antes de reintentar.');
+        }
+
+        if (!str_starts_with(ltrim($xml), '<')) {
+            $decoded = base64_decode($xml, true);
+
+            if ($decoded !== false && str_starts_with(ltrim($decoded), '<')) {
+                return $decoded;
+            }
+
+            throw new InvalidResponseException('El XML certificado de Infile no es un XML ni base64 de un XML.');
+        }
+
+        return $xml;
     }
 
     /**
@@ -113,6 +145,7 @@ final class ResponseParser
             uuid: $uuid,
             voidedAt: $this->date($body['fecha'] ?? null) ?? GuatemalaClock::now(),
             warnings: [],
+            voidUuid: $this->string($body, 'uuid') !== '' ? $this->string($body, 'uuid') : null,
         );
     }
 

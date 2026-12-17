@@ -42,22 +42,53 @@ final class Endpoint
     }
 
     /**
+     * Valida URLs completas por operacion (`urls`): mismas reglas que la URL base.
+     *
+     * @param array<array-key, mixed> $urls URL completa por operacion
+     * @param list<string> $allowedKeys operaciones que admiten URL por llamada
+     *
      * @return list<string>
      */
-    private static function baseUrlErrors(string $baseUrl, Environment $environment): array
+    public static function urlErrors(array $urls, Environment $environment, array $allowedKeys): array
+    {
+        $errors = [];
+
+        foreach ($urls as $key => $url) {
+            if (!is_string($key) || !in_array($key, $allowedKeys, true)) {
+                $errors[] = 'urls.' . $key . ': operacion no reconocida';
+
+                continue;
+            }
+
+            if (!is_string($url)) {
+                $errors[] = "urls.{$key}: debe ser una URL completa";
+
+                continue;
+            }
+
+            array_push($errors, ...self::baseUrlErrors($url, $environment, "urls.{$key}"));
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function baseUrlErrors(string $baseUrl, Environment $environment, string $label = 'url_base'): array
     {
         $parts = parse_url($baseUrl);
 
         if ($parts === false || !isset($parts['scheme'], $parts['host'])) {
-            return ['url_base: debe incluir esquema y host'];
+            return [$label . ': debe incluir esquema y host'];
         }
 
         if (isset($parts['user']) || isset($parts['pass'])) {
-            return ['url_base: no debe llevar credenciales embebidas'];
+            return [$label . ': no debe llevar credenciales embebidas'];
         }
 
         if (isset($parts['query']) || isset($parts['fragment'])) {
-            return ['url_base: no debe llevar consulta ni fragmento'];
+            return [$label . ': no debe llevar consulta ni fragmento'];
         }
 
         $scheme = strtolower($parts['scheme']);
@@ -73,6 +104,6 @@ final class Endpoint
             return [];
         }
 
-        return ['url_base: se exige https (http solo en pruebas, hacia localhost o dominios .invalid)'];
+        return [$label . ': se exige https (http solo en pruebas, hacia localhost o dominios .invalid)'];
     }
 }

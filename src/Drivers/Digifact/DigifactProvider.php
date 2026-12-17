@@ -17,6 +17,7 @@ use TechPos\FelGt\Data\ReferenceNote;
 use TechPos\FelGt\Data\VoidRequest;
 use TechPos\FelGt\Data\VoidResult;
 use TechPos\FelGt\Enums\DocumentType;
+use TechPos\FelGt\Enums\Rounding;
 use TechPos\FelGt\Exceptions\ConfigurationException;
 use TechPos\FelGt\Exceptions\UnsupportedOperationException;
 use TechPos\FelGt\Exceptions\ValidationException;
@@ -71,7 +72,7 @@ final class DigifactProvider implements Provider
      * @param array<string, mixed> $config
      * @param Closure(array<string, scalar|null>): void|null $logger
      */
-    public static function fromConfig(array $config, ?Closure $logger = null, ?CacheRepository $cache = null): self
+    public static function fromConfig(array $config, ?Closure $logger = null, ?CacheRepository $cache = null, ?Rounding $rounding = null): self
     {
         $settings = DigifactSettings::fromArray($config);
         $parser = new DigifactResponseParser();
@@ -79,7 +80,7 @@ final class DigifactProvider implements Provider
 
         return new self(
             client: new DigifactClient($settings, $tokens, $parser, $logger),
-            builder: new DigifactJsonBuilder(new TaxCalculator(), new PhraseRules()),
+            builder: new DigifactJsonBuilder(new TaxCalculator($rounding ?? Rounding::PerLine), new PhraseRules()),
             parser: $parser,
             logger: $logger,
         );

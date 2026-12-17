@@ -139,6 +139,7 @@ final class DigifactResponseParser
             uuid: $uuid,
             voidedAt: GuatemalaClock::now(),
             warnings: [],
+            voidUuid: $this->string($body, 'Autorizacion') !== '' ? $this->string($body, 'Autorizacion') : null,
         );
     }
 

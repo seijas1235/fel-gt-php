@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TechPos\FelGt\Drivers\Infile;
 
+use TechPos\FelGt\Data\InfileCredentials;
 use TechPos\FelGt\Enums\Environment;
 use TechPos\FelGt\Exceptions\ConfigurationException;
 
@@ -97,6 +98,21 @@ final readonly class InfileSettings
         }
 
         return '/' . ltrim($path, '/');
+    }
+
+    /**
+     * URL completa de la operacion: la de `$credentials->urls` si viene (prioridad); si no, URL base + ruta.
+     */
+    public function operationUrl(string $operation, InfileCredentials $credentials): string
+    {
+        $url = $credentials->urls[$operation] ?? '';
+
+        if ($url !== '') {
+            return $url;
+        }
+
+        return $this->baseUrl($credentials->environment(), $credentials->baseUrl)
+            . $this->path($operation, $credentials->paths);
     }
 
     public function complementNamespace(string $complement): string

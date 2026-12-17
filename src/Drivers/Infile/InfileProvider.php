@@ -15,6 +15,7 @@ use TechPos\FelGt\Data\IssueResult;
 use TechPos\FelGt\Data\VoidRequest;
 use TechPos\FelGt\Data\VoidResult;
 use TechPos\FelGt\Enums\DocumentType;
+use TechPos\FelGt\Enums\Rounding;
 use TechPos\FelGt\Exceptions\ConfigurationException;
 use TechPos\FelGt\Exceptions\UnsupportedOperationException;
 use TechPos\FelGt\Tax\TaxCalculator;
@@ -68,7 +69,7 @@ final class InfileProvider implements Provider
      * @param array<string, mixed> $config
      * @param Closure(array<string, scalar|null>): void|null $logger
      */
-    public static function fromConfig(array $config, ?Closure $logger = null): self
+    public static function fromConfig(array $config, ?Closure $logger = null, ?Rounding $rounding = null): self
     {
         $settings = InfileSettings::fromArray($config);
         $parser = new ResponseParser();
@@ -78,7 +79,7 @@ final class InfileProvider implements Provider
         return new self(
             settings: $settings,
             client: new InfileClient($settings, $parser, $logger),
-            xmlBuilder: new XmlBuilder($settings, new TaxCalculator(), $phraseRules, $complements),
+            xmlBuilder: new XmlBuilder($settings, new TaxCalculator($rounding ?? Rounding::PerLine), $phraseRules, $complements),
             annulmentBuilder: new AnnulmentXmlBuilder($settings),
             parser: $parser,
             logger: $logger,
@@ -114,7 +115,7 @@ final class InfileProvider implements Provider
         $xml = $this->annulmentBuilder->build($request);
 
         $signed = $this->parser->signedDocument($this->client->sign($xml, true, $infile));
-        $body = $this->client->cancel($signed, 'ANUL-' . $request->uuid, (string) $request->issuerTaxId, $infile);
+        $body = $this->client->cancel($signed, $request->effectiveIdentifier(), (string) $request->issuerTaxId, $infile);
 
         $result = $this->parser->voidResult($body, $request->uuid);
         $this->log('anulacion', null, $request->uuid);
@@ -132,7 +133,9 @@ final class InfileProvider implements Provider
     public function checkCredentials(Credentials $credentials): bool
     {
         $infile = $this->infileCredentials($credentials);
-        $this->settings->baseUrl($infile->environment(), $infile->baseUrl);
+        if ($infile->urls === []) {
+            $this->settings->baseUrl($infile->environment(), $infile->baseUrl);
+        }
 
         return true;
     }

@@ -410,7 +410,7 @@ final class DigifactJsonBuilder
 
         foreach ($document->items as $index => $item) {
             $line = $totals->lines[$index];
-            $discount = Money::round($item->discount, Money::LINE_SCALE);
+            $discount = $line->discount;
 
             $items[] = [
                 'Number' => (string) ($index + 1),

@@ -1,0 +1,434 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TechPos\FelGt\Tests\Unit\Drivers\Infile;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use PHPUnit\Framework\TestCase;
+use TechPos\FelGt\Data\Complement;
+use TechPos\FelGt\Data\Document;
+use TechPos\FelGt\Data\Issuer;
+use TechPos\FelGt\Data\Item;
+use TechPos\FelGt\Data\Phrase;
+use TechPos\FelGt\Data\ReferenceNote;
+use TechPos\FelGt\Data\Tax;
+use TechPos\FelGt\Drivers\Infile\AnnulmentXmlBuilder;
+use TechPos\FelGt\Drivers\Infile\ComplementXmlWriter;
+use TechPos\FelGt\Drivers\Infile\PhraseRules;
+use TechPos\FelGt\Drivers\Infile\XmlBuilder;
+use TechPos\FelGt\Enums\Currency;
+use TechPos\FelGt\Enums\DocumentType;
+use TechPos\FelGt\Enums\ItemType;
+use TechPos\FelGt\Enums\TaxType;
+use TechPos\FelGt\Enums\VatAffiliation;
+use TechPos\FelGt\Exceptions\ValidationException;
+use TechPos\FelGt\Tax\TaxCalculator;
+
+final class XmlBuilderTest extends TestCase
+{
+    public function test_fact_with_iva_included_breaks_down_base_and_tax(): void
+    {
+        $xpath = InfileFixtures::xpath($this->build(InfileFixtures::document()));
+
+        $this->assertSame('0.1', InfileFixtures::value($xpath, '/dte:GTDocumento/@Version'));
+        $this->assertSame('FACT', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
+        $this->assertSame('GTQ', InfileFixtures::value($xpath, '//dte:DatosGenerales/@CodigoMoneda'));
+        $this->assertSame('12345679', InfileFixtures::value($xpath, '//dte:Emisor/@NITEmisor'));
+        $this->assertSame('GEN', InfileFixtures::value($xpath, '//dte:Emisor/@AfiliacionIVA'));
+        $this->assertSame('7654321-8', InfileFixtures::value($xpath, '//dte:Receptor/@IDReceptor'));
+        $this->assertSame('1', InfileFixtures::value($xpath, '//dte:Frase/@CodigoEscenario'));
+        $this->assertSame('1', InfileFixtures::value($xpath, '//dte:Frase/@TipoFrase'));
+        $this->assertSame('224.000000', InfileFixtures::value($xpath, '//dte:Item/dte:Precio'));
+        $this->assertSame('200.000000', InfileFixtures::value($xpath, '//dte:Impuesto/dte:MontoGravable'));
+        $this->assertSame('1', InfileFixtures::value($xpath, '//dte:Impuesto/dte:CodigoUnidadGravable'));
+        $this->assertSame('24.000000', InfileFixtures::value($xpath, '//dte:Impuesto/dte:MontoImpuesto'));
+        $this->assertSame('224.000000', InfileFixtures::value($xpath, '//dte:Item/dte:Total'));
+        $this->assertSame('IVA', InfileFixtures::value($xpath, '//dte:TotalImpuesto/@NombreCorto'));
+        $this->assertSame('24.00', InfileFixtures::value($xpath, '//dte:TotalImpuesto/@TotalMontoImpuesto'));
+        $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
+        $this->assertSame('', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Exp'));
+    }
+
+    public function test_exempt_item_uses_unit_code_two_and_no_tax_amount(): void
+    {
+        $document = InfileFixtures::document([
+            'items' => [InfileFixtures::item('112.00', [Tax::exempt(TaxType::Iva)])],
+        ]);
+        $xpath = InfileFixtures::xpath($this->build($document));
+
+        $this->assertSame('2', InfileFixtures::value($xpath, '//dte:Impuesto/dte:CodigoUnidadGravable'));
+        $this->assertSame('224.000000', InfileFixtures::value($xpath, '//dte:Impuesto/dte:MontoGravable'));
+        $this->assertSame('0.000000', InfileFixtures::value($xpath, '//dte:Impuesto/dte:MontoImpuesto'));
+        $this->assertSame('0.00', InfileFixtures::value($xpath, '//dte:TotalImpuesto/@TotalMontoImpuesto'));
+        $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
+    }
+
+    public function test_usd_document_uses_currency_code_and_per_unit_tax_with_quantity(): void
+    {
+        $item = InfileFixtures::item('112.00', [Tax::ivaAfecto(), new Tax(TaxType::BebidasNoAlcoholicas, '1', null, '0.50')]);
+        $document = InfileFixtures::document(['currency' => Currency::Dollar, 'items' => [$item]]);
+        $xpath = InfileFixtures::xpath($this->build($document));
+
+        $this->assertSame('USD', InfileFixtures::value($xpath, '//dte:DatosGenerales/@CodigoMoneda'));
+        $this->assertSame('2', InfileFixtures::value($xpath, '//dte:Impuesto[dte:NombreCorto="BEBIDAS NO ALCOHOLICAS"]/dte:CantidadUnidadesGravables'));
+        $this->assertSame('1.000000', InfileFixtures::value($xpath, '//dte:Impuesto[dte:NombreCorto="BEBIDAS NO ALCOHOLICAS"]/dte:MontoImpuesto'));
+        $this->assertSame('2', InfileFixtures::value($xpath, 'count(//dte:Impuesto)'));
+    }
+
+    public function test_fcam_requires_cambiaria_and_writes_each_abono(): void
+    {
+        $cambiaria = new Complement('Cambiaria', [
+            'NumeroAbono.1' => '1',
+            'FechaVencimiento.1' => '2027-01-17',
+            'MontoAbono.1' => '112.00',
+            'NumeroAbono.2' => '2',
+            'FechaVencimiento.2' => '2027-02-17',
+            'MontoAbono.2' => '112.00',
+        ]);
+        $document = InfileFixtures::document([
+            'type' => DocumentType::CambiariaInvoice,
+            'complements' => [$cambiaria],
+        ]);
+        $xpath = InfileFixtures::xpath($this->build($document));
+
+        $this->assertSame('FCAM', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
+        $this->assertSame('2', InfileFixtures::value($xpath, 'count(//cfc:Abono)'));
+        $this->assertSame('2027-02-17', InfileFixtures::value($xpath, '(//cfc:FechaVencimiento)[2]'));
+        $this->assertSame('Cambiaria', InfileFixtures::value($xpath, '//dte:Complemento[@IDComplemento="Cambiaria"]/@NombreComplemento'));
+
+        $this->assertValidationError(
+            InfileFixtures::document(['type' => DocumentType::CambiariaInvoice]),
+            'Cambiaria'
+        );
+    }
+
+    public function test_fesp_writes_special_retentions_and_receiver_special_type(): void
+    {
+        $especial = new Complement('Especial', [
+            'RetencionISR' => '10.00',
+            'RetencionIVA' => '5.00',
+            'TotalMenosRetenciones' => '100.00',
+            'TipoEspecial' => 'TIPO-FICTICIO',
+        ]);
+        $document = InfileFixtures::document([
+            'type' => DocumentType::SpecialInvoice,
+            'phrases' => [],
+            'complements' => [$especial],
+        ]);
+        $xpath = InfileFixtures::xpath($this->build($document));
+
+        $this->assertSame('FESP', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
+        $this->assertSame('TIPO-FICTICIO', InfileFixtures::value($xpath, '//dte:Receptor/@TipoEspecial'));
+        $this->assertSame('10.00', InfileFixtures::value($xpath, '//cfe:RetencionISR'));
+        $this->assertSame('100.00', InfileFixtures::value($xpath, '//cfe:TotalMenosRetenciones'));
+
+        $this->assertValidationError(
+            InfileFixtures::document(['type' => DocumentType::SpecialInvoice, 'phrases' => [], 'complements' => []]),
+            'complemento Especial: obligatorio en FESP'
+        );
+    }
+
+    public function test_credit_note_writes_reference_note_with_origin_data(): void
+    {
+        $note = new ReferenceNote(
+            '00000000-0000-4000-8000-000000000001',
+            'A',
+            '100',
+            new DateTimeImmutable('2026-12-01 09:00:00', new DateTimeZone('America/Guatemala')),
+            'Devolución ficticia',
+        );
+        $document = InfileFixtures::document([
+            'type' => DocumentType::CreditNote,
+            'phrases' => [],
+            'referenceNote' => $note,
+        ]);
+        $xpath = InfileFixtures::xpath($this->build($document));
+
+        $this->assertSame('NCRE', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
+        $this->assertSame('00000000-0000-4000-8000-000000000001', InfileFixtures::value($xpath, '//cno:ReferenciasNota/@NumeroAutorizacionDocumentoOrigen'));
+        $this->assertSame('A', InfileFixtures::value($xpath, '//cno:ReferenciasNota/@SerieDocumentoOrigen'));
+        $this->assertSame('100', InfileFixtures::value($xpath, '//cno:ReferenciasNota/@NumeroDocumentoOrigen'));
+        $this->assertSame('Devolución ficticia', InfileFixtures::value($xpath, '//cno:ReferenciasNota/@MotivoAjuste'));
+        $this->assertSame('2026-12-01T09:00:00-06:00', InfileFixtures::value($xpath, '//cno:ReferenciasNota/@FechaEmisionDocumentoOrigen'));
+    }
+
+    public function test_debit_note_is_built_the_same_way(): void
+    {
+        $note = new ReferenceNote(
+            '00000000-0000-4000-8000-000000000002',
+            'B',
+            '7',
+            new DateTimeImmutable('2026-12-02 09:00:00'),
+            'Intereses ficticios',
+        );
+        $xpath = InfileFixtures::xpath($this->build(InfileFixtures::document([
+            'type' => DocumentType::DebitNote,
+            'phrases' => [],
+            'referenceNote' => $note,
+        ])));
+
+        $this->assertSame('NDEB', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
+        $this->assertSame('7', InfileFixtures::value($xpath, '//cno:ReferenciasNota/@NumeroDocumentoOrigen'));
+    }
+
+    public function test_credit_note_requires_reference_note_in_the_dto(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        InfileFixtures::document(['type' => DocumentType::CreditNote, 'phrases' => []]);
+    }
+
+    public function test_reference_note_on_invoice_is_rejected_by_the_builder(): void
+    {
+        $note = new ReferenceNote(
+            '00000000-0000-4000-8000-000000000003',
+            'A',
+            '1',
+            new DateTimeImmutable('2026-12-01'),
+            'Motivo',
+        );
+
+        $this->assertValidationError(InfileFixtures::document(['referenceNote' => $note]), 'solo aplica a NCRE y NDEB');
+    }
+
+    public function test_nabn_without_items_uses_grand_total_and_has_no_items(): void
+    {
+        $document = InfileFixtures::document([
+            'type' => DocumentType::CreditAdvice,
+            'items' => [],
+            'phrases' => [],
+            'grandTotal' => '150.00',
+        ]);
+        $xpath = InfileFixtures::xpath($this->build($document));
+
+        $this->assertSame('NABN', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
+        $this->assertSame('150.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
+        $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:Items)'));
+        $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:TotalImpuesto)'));
+    }
+
+    public function test_documents_without_items_need_a_grand_total_and_invoices_never_allow_it(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        InfileFixtures::document(['type' => DocumentType::Receipt, 'items' => [], 'phrases' => [new Phrase(4, 5)]]);
+    }
+
+    public function test_invoice_without_items_is_rejected(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        InfileFixtures::document(['items' => [], 'grandTotal' => '10.00']);
+    }
+
+    public function test_receipt_requires_exempt_phrase_within_allowed_scenarios(): void
+    {
+        $base = ['type' => DocumentType::Receipt, 'items' => [], 'grandTotal' => '75.00'];
+
+        $this->assertValidationError(InfileFixtures::document($base + ['phrases' => []]), 'falta la frase de tipo 4');
+        $this->assertValidationError(InfileFixtures::document($base + ['phrases' => [new Phrase(4, 1)]]), 'no permitida en recibos');
+
+        $xpath = InfileFixtures::xpath($this->build(InfileFixtures::document($base + ['phrases' => [new Phrase(4, 5)]])));
+
+        $this->assertSame('RECI', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
+        $this->assertSame('4', InfileFixtures::value($xpath, '//dte:Frase/@TipoFrase'));
+        $this->assertSame('5', InfileFixtures::value($xpath, '//dte:Frase/@CodigoEscenario'));
+    }
+
+    public function test_donation_receipt_uses_phrase_four_and_grand_total(): void
+    {
+        $xpath = InfileFixtures::xpath($this->build(InfileFixtures::document([
+            'type' => DocumentType::DonationReceipt,
+            'items' => [],
+            'grandTotal' => '500.00',
+            'phrases' => [new Phrase(4, 4)],
+        ])));
+
+        $this->assertSame('RDON', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
+        $this->assertSame('500.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
+    }
+
+    public function test_export_sets_exp_flag_writes_incoterm_and_requires_exempt_items(): void
+    {
+        $export = new Complement('Exportacion', [
+            'NombreExportador' => 'EXPORTADOR FICTICIO',
+            'INCOTERM' => 'FOB',
+            'NombreComprador' => 'COMPRADOR FICTICIO',
+        ]);
+        $document = InfileFixtures::document([
+            'items' => [InfileFixtures::item('112.00', [Tax::exempt(TaxType::Iva)])],
+            'phrases' => [new Phrase(1, 1), new Phrase(4, 1)],
+            'complements' => [$export],
+        ]);
+        $xpath = InfileFixtures::xpath($this->build($document));
+
+        $this->assertSame('SI', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Exp'));
+        $this->assertSame('FOB', InfileFixtures::value($xpath, '//cex:INCOTERM'));
+        $this->assertSame('1', InfileFixtures::value($xpath, '//cex:Exportacion/@Version'));
+        $this->assertSame('EXPORTADOR FICTICIO', InfileFixtures::value($xpath, '//cex:NombreExportador'));
+    }
+
+    public function test_export_rejects_missing_phrase_four_one_bad_incoterm_and_taxable_items(): void
+    {
+        $exempt = [InfileFixtures::item('112.00', [Tax::exempt(TaxType::Iva)])];
+        $withoutPhrase = InfileFixtures::document([
+            'items' => $exempt,
+            'complements' => [new Complement('Exportacion', ['INCOTERM' => 'FOB'])],
+        ]);
+        $badIncoterm = InfileFixtures::document([
+            'items' => $exempt,
+            'phrases' => [new Phrase(1, 1), new Phrase(4, 1)],
+            'complements' => [new Complement('Exportacion', ['INCOTERM' => 'XXX'])],
+        ]);
+        $taxable = InfileFixtures::document([
+            'phrases' => [new Phrase(1, 1), new Phrase(4, 1)],
+            'complements' => [new Complement('Exportacion', ['INCOTERM' => 'FOB'])],
+        ]);
+
+        $this->assertValidationError($withoutPhrase, 'exige la frase 4/1');
+        $this->assertValidationError($badIncoterm, 'INCOTERM inválido');
+        $this->assertValidationError($taxable, 'debe ser exento');
+    }
+
+    public function test_export_is_not_allowed_on_receipts_or_notes(): void
+    {
+        $document = InfileFixtures::document([
+            'type' => DocumentType::Receipt,
+            'items' => [],
+            'grandTotal' => '10.00',
+            'phrases' => [new Phrase(4, 1)],
+            'complements' => [new Complement('Exportacion', ['INCOTERM' => 'FOB'])],
+        ]);
+
+        $this->assertValidationError($document, 'no permitido en RECI');
+    }
+
+    public function test_phrase_one_three_requires_resolution_attributes_and_writes_them(): void
+    {
+        $missing = InfileFixtures::document(['phrases' => [new Phrase(1, 3)]]);
+        $this->assertValidationError($missing, 'NumeroResolucion');
+
+        $complete = InfileFixtures::document([
+            'phrases' => [new Phrase(1, 3, ['NumeroResolucion' => 'RES-FICTICIA-1', 'FechaResolucion' => '2026-01-01'])],
+        ]);
+        $xpath = InfileFixtures::xpath($this->build($complete));
+
+        $this->assertSame('RES-FICTICIA-1', InfileFixtures::value($xpath, '//dte:Frase/@NumeroResolucion'));
+        $this->assertSame('2026-01-01', InfileFixtures::value($xpath, '//dte:Frase/@FechaResolucion'));
+    }
+
+    public function test_invoice_requires_regime_phrase_one(): void
+    {
+        $this->assertValidationError(InfileFixtures::document(['phrases' => []]), 'falta la frase de tipo 1');
+    }
+
+    public function test_special_characters_are_escaped_and_round_trip(): void
+    {
+        $name = 'EMISOR & "CÍA" <ficticia> \'x\'';
+        $issuer = new Issuer(
+            taxId: InfileFixtures::ISSUER_NIT,
+            legalName: $name,
+            tradeName: 'COMERCIAL & CÍA',
+            establishmentCode: '1',
+            address: InfileFixtures::issuer()->address,
+            vatAffiliation: VatAffiliation::General,
+        );
+        $item = new Item(ItemType::Service, 'Servicio "A" & <B>', '1', 'UND', '10.00', '0', [Tax::ivaAfecto()]);
+        $xpath = InfileFixtures::xpath($this->build(InfileFixtures::document(['issuer' => $issuer, 'items' => [$item]])));
+
+        $this->assertSame($name, InfileFixtures::value($xpath, '//dte:Emisor/@NombreEmisor'));
+        $this->assertSame('Servicio "A" & <B>', InfileFixtures::value($xpath, '//dte:Descripcion'));
+    }
+
+    public function test_control_characters_are_rejected(): void
+    {
+        $item = new Item(ItemType::Good, "Producto\x01", '1', 'UND', '10.00', '0', [Tax::ivaAfecto()]);
+
+        $this->assertValidationError(InfileFixtures::document(['items' => [$item]]), 'caracteres no permitidos');
+    }
+
+    public function test_internal_sequence_goes_in_sat_adenda_not_in_dte(): void
+    {
+        $xml = $this->build(InfileFixtures::document(['addenda' => ['CorrelativoInterno' => 'FACT-A-000000123']]));
+        $xpath = InfileFixtures::xpath($xml);
+
+        $this->assertSame('FACT-A-000000123', InfileFixtures::value($xpath, '/dte:GTDocumento/dte:SAT/dte:Adenda/dte:CorrelativoInterno'));
+        $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:DatosEmision//dte:CorrelativoInterno)'));
+    }
+
+    public function test_addenda_names_must_be_xml_names(): void
+    {
+        $this->assertValidationError(
+            InfileFixtures::document(['addenda' => ['Correlativo Interno' => 'x']]),
+            'nombre XML inválido'
+        );
+    }
+
+    public function test_complement_not_supported_by_the_driver_is_rejected(): void
+    {
+        $this->assertValidationError(
+            InfileFixtures::document(['complements' => [new Complement('CobroXCuentaAjena', [])]]),
+            'no soportado por el driver Infile'
+        );
+    }
+
+    public function test_annulment_requires_original_document_data(): void
+    {
+        $builder = new AnnulmentXmlBuilder(InfileFixtures::settings());
+        $request = new \TechPos\FelGt\Data\VoidRequest(
+            '00000000-0000-4000-8000-000000000001',
+            'Error ficticio',
+            new DateTimeImmutable('2026-12-17 10:00:00'),
+        );
+
+        $this->expectException(ValidationException::class);
+
+        $builder->build($request);
+    }
+
+    public function test_phrase_rules_are_pure_and_report_all_errors(): void
+    {
+        $document = InfileFixtures::document([
+            'phrases' => [new Phrase(1, 3), new Phrase(4, 1)],
+        ]);
+
+        $errors = (new PhraseRules())->check($document);
+
+        $this->assertCount(2, $errors);
+    }
+
+    public function test_builder_returns_utf8_declaration(): void
+    {
+        $xml = $this->build(InfileFixtures::document());
+
+        $this->assertStringStartsWith('<?xml version="1.0" encoding="UTF-8"?>', $xml);
+    }
+
+    private function build(Document $document): string
+    {
+        $settings = InfileFixtures::settings();
+        $builder = new XmlBuilder(
+            $settings,
+            new TaxCalculator(),
+            new PhraseRules(),
+            new ComplementXmlWriter($settings->namespaces, $settings->dteNamespace),
+        );
+
+        return $builder->build($document);
+    }
+
+    private function assertValidationError(Document $document, string $fragment): void
+    {
+        try {
+            $this->build($document);
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString($fragment, implode(' | ', $exception->errors()));
+
+            return;
+        }
+
+        $this->fail("Se esperaba un error de validación que contenga «{$fragment}».");
+    }
+}

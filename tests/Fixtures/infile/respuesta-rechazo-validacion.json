@@ -1,0 +1,12 @@
+{
+    "resultado": false,
+    "descripcion": "Error de validación",
+    "descripcion_errores": [
+        {
+            "mensaje_error": "Frase obligatoria no informada (ejemplo ficticio)"
+        },
+        {
+            "mensaje_error": "Monto de impuesto fuera de tolerancia (ejemplo ficticio)"
+        }
+    ]
+}

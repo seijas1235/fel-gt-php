@@ -1,0 +1,9 @@
+{
+    "resultado": true,
+    "descripcion": "Documento certificado",
+    "uuid": "00000000-0000-4000-8000-000000000001",
+    "serie": "ABCD1234",
+    "numero": 100001,
+    "fecha": "2026-12-17T10:00:00-06:00",
+    "xml_certificado": "<dte:GTDocumento xmlns:dte=\"http://www.sat.gob.gt/dte/fel/0.2.0\" Version=\"0.1\"/>"
+}

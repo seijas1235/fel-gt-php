@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Referencia de estructura anonimizada: todos los valores son ficticios. -->
+<dte:GTAnulacionDocumento xmlns:dte="http://www.sat.gob.gt/dte/fel/0.1.0" Version="0.1">
+  <dte:SAT>
+    <dte:AnulacionDTE ID="DatosCertificados">
+      <dte:DatosGenerales ID="DatosAnulacion" NumeroDocumentoAAnular="00000000-0000-4000-8000-000000000001" NITEmisor="12345679" IDReceptor="7654321-8" FechaEmisionDocumentoAnular="2026-12-10T09:00:00-06:00" FechaHoraAnulacion="2026-12-17T10:00:00-06:00" MotivoAnulacion="Error de digitacion ficticio"/>
+    </dte:AnulacionDTE>
+  </dte:SAT>
+</dte:GTAnulacionDocumento>

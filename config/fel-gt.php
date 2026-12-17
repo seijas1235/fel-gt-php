@@ -79,6 +79,10 @@ return [
 
     ],
 
+    // Redondeo del calculo de impuestos: per_line (por defecto; cada linea a 2 decimales, como certifica la SAT
+    // en la practica) | per_document (lineas a 6 decimales y solo los totales a 2).
+    'rounding' => env('FEL_GT_ROUNDING', 'per_line'),
+
     // Modo de emisor. `multi` (por defecto): no hay emisor global; cada llamada entrega su emisor y sus
     // credenciales (o un resolver por clave). `single`: un solo emisor leido de `single_issuer`.
     'mode' => env('FEL_GT_MODE', 'multi'),

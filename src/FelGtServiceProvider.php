@@ -13,6 +13,7 @@ use TechPos\FelGt\Contracts\Provider;
 use TechPos\FelGt\Drivers\Digifact\DigifactProvider;
 use TechPos\FelGt\Data\ResolvedIssuer;
 use TechPos\FelGt\Drivers\Infile\InfileProvider;
+use TechPos\FelGt\Enums\Rounding;
 use TechPos\FelGt\Exceptions\ConfigurationException;
 use TechPos\FelGt\Support\ConfigIssuerResolver;
 
@@ -32,6 +33,7 @@ final class FelGtServiceProvider extends ServiceProvider
                 return InfileProvider::fromConfig(
                     (array) $app['config']->get('fel-gt.drivers.infile', []),
                     $this->logger($app),
+                    $this->rounding($app),
                 );
             });
 
@@ -40,6 +42,7 @@ final class FelGtServiceProvider extends ServiceProvider
                     (array) $app['config']->get('fel-gt.drivers.digifact', []),
                     $this->logger($app),
                     $this->tokenCache($app),
+                    $this->rounding($app),
                 );
             });
 
@@ -93,6 +96,21 @@ final class FelGtServiceProvider extends ServiceProvider
         }
 
         return $app['cache']->store($store);
+    }
+
+    /**
+     * Modo de redondeo (`fel-gt.rounding`): per_line (por defecto) o per_document.
+     */
+    private function rounding(Application $app): Rounding
+    {
+        $value = $app['config']->get('fel-gt.rounding', Rounding::PerLine->value);
+        $rounding = is_string($value) ? Rounding::tryFrom($value) : null;
+
+        if ($rounding === null) {
+            throw new ConfigurationException('fel-gt.rounding debe ser "per_line" o "per_document".');
+        }
+
+        return $rounding;
     }
 
     /**

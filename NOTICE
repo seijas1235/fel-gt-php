@@ -18,7 +18,26 @@ estructura; no se copió código literal salvo lo registrado abajo.
 
 Código copiado literalmente
 ---------------------------
-(Ninguno por ahora.) Si en una fase futura se copia código literal de alguno
-de los proyectos anteriores, debe registrarse aquí: archivo de destino, archivo
-y commit de origen, autor y el aviso de copyright y de licencia MIT original
-del proyecto, que debe conservarse junto al fragmento copiado.
+Archivos copiados sin cambios (ver tests/Fixtures/xsd/README.md):
+
+- tests/Fixtures/xsd/GT_Documento-0.2.0.xsd
+  Origen: schoolaid/fel, tests/Fixtures/sat/GT_Documento-0.2.0.xsd.
+  Autor del repositorio de origen: schoolaid. Copyright (c) del proyecto de origen,
+  licencia MIT (https://github.com/schoolaid/fel). El texto del esquema es un documento
+  de la SAT de Guatemala; la licencia MIT del repositorio de origen no lo declara
+  expresamente. Se usa sólo para pruebas. Pendiente de cotejo con la versión oficial.
+- tests/Fixtures/xsd/xmldsig-core-schema.xsd
+  Origen: schoolaid/fel, tests/Fixtures/sat/xmldsig-core-schema.xsd. Esquema del W3C
+  (XML Signature), importado por el anterior.
+
+Referencia sin copia de texto:
+
+- Códigos ERROR_401 a ERROR_602 de spec/errors.json de rodmarzavala/infile-php
+  (Copyright (c) 2024 Rodmar Zavala, licencia MIT, https://github.com/rodmarzavala/infile-php).
+  Sólo se toman los códigos como referencia para las pruebas de
+  tests/Unit/Drivers/Infile/InfileCatalogoErroresTest.php; los textos y los escenarios son propios.
+
+Si en una fase futura se copia código literal de alguno de los proyectos anteriores,
+debe registrarse aquí: archivo de destino, archivo y commit de origen, autor y el aviso
+de copyright y de licencia MIT original del proyecto, que debe conservarse junto al
+fragmento copiado.

@@ -124,6 +124,21 @@ final class TaxCalculatorTest extends TestCase
         $this->assertSame('10.800000', $excluded->taxes[0]->amount);
     }
 
+    public function test_item_without_tax_has_no_taxes_and_total_equals_base(): void
+    {
+        $withoutTax = new Item(ItemType::Good, 'Producto sin IVA', '2', 'UND', '50.00', '10.00', [], true);
+
+        $included = $this->calculator->calculateItem($withoutTax, PricePolicy::VatIncluded);
+        $excluded = $this->calculator->calculateItem($withoutTax, PricePolicy::VatExcluded);
+
+        $this->assertSame([], $included->taxes);
+        $this->assertSame('90.000000', $included->base);
+        $this->assertSame('90.000000', $included->lineTotal);
+        $this->assertSame([], $excluded->taxes);
+        $this->assertSame('90.000000', $excluded->base);
+        $this->assertSame('90.000000', $excluded->lineTotal);
+    }
+
     public function test_discount_greater_than_gross_is_rejected(): void
     {
         $this->expectException(ValidationException::class);

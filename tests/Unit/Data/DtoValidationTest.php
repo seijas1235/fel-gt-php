@@ -157,6 +157,49 @@ final class DtoValidationTest extends TestCase
         $this->assertSame('rechazado', $result->response['mensaje']);
     }
 
+    public function test_item_without_tax_requires_the_explicit_flag_and_no_taxes(): void
+    {
+        $withoutTax = new Item(ItemType::Good, 'Producto exento de IVA', '1', 'UND', '10.00', '0', [], true);
+
+        $this->assertSame([], $withoutTax->taxes);
+        $this->assertTrue($withoutTax->withoutTax);
+        $this->assertThrows(fn () => $this->item(taxes: []));
+        $this->assertThrows(fn () => new Item(ItemType::Good, 'Producto', '1', 'UND', '10.00', '0', [Tax::ivaAfecto()], true));
+    }
+
+    public function test_document_accepts_items_without_tax_only_in_allowed_types(): void
+    {
+        $withoutTax = new Item(ItemType::Good, 'Producto simplificado', '1', 'UND', '10.00', '0', [], true);
+
+        foreach ([DocumentType::SmallTaxpayerInvoice, DocumentType::SmallTaxpayerCambiaria, DocumentType::CreditAdvice, DocumentType::Receipt, DocumentType::DonationReceipt] as $type) {
+            $this->assertSame($type, $this->document(type: $type, items: [$withoutTax])->type);
+        }
+
+        $this->assertThrows(fn () => $this->document(type: DocumentType::Invoice, items: [$withoutTax]));
+        $this->assertThrows(fn () => $this->document(type: DocumentType::CreditNote, items: [$withoutTax], referenceNote: $this->note()));
+        $this->assertThrows(fn () => $this->document(type: DocumentType::SpecialInvoice, items: [$withoutTax]));
+    }
+
+    public function test_allows_items_without_tax_matches_the_matrix(): void
+    {
+        $allowed = [DocumentType::SmallTaxpayerInvoice, DocumentType::SmallTaxpayerCambiaria, DocumentType::CreditAdvice, DocumentType::Receipt, DocumentType::DonationReceipt];
+
+        foreach (DocumentType::cases() as $type) {
+            $this->assertSame(in_array($type, $allowed, true), $type->allowsItemsWithoutTax(), $type->value);
+        }
+    }
+
+    private function note(): ReferenceNote
+    {
+        return new ReferenceNote(
+            '00000000-0000-4000-8000-000000000001',
+            'A',
+            '100',
+            new DateTimeImmutable('2026-12-01'),
+            'Devolución de producto',
+        );
+    }
+
     private function assertThrows(callable $callback): void
     {
         try {

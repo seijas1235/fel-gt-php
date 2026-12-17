@@ -8,8 +8,9 @@ el ambiente de pruebas de Digifact. Ningún endpoint ni campo se inventó: cada 
 
 ## Alcance del driver
 
-Tipos con soporte en `DigifactProvider::supports()`: **FACT, FCAM, FESP, NCRE, NDEB**, solo con IVA
-afecto (unidad gravable 1).
+Tipos con soporte en `DigifactProvider::supports()`: **FACT, FCAM, FESP, NCRE, NDEB, FPEQ, NABN y RECI**.
+Con IVA afecto (unidad gravable 1), salvo FPEQ, NABN y RECI, que van sin impuesto en la línea
+(`Item::$withoutTax`, solo admitido en esos tipos).
 
 | Tipo | Estado | Motivo |
 |---|---|---|
@@ -18,9 +19,10 @@ afecto (unidad gravable 1).
 | FESP | Soportado | Retenciones del complemento `Especial` → `FESP` (AL). Sin frases (ver abajo). |
 | NCRE / NDEB | Soportado | Complemento `COMPLEMENTO` con datos del origen (AL). |
 | NCRE total | Operación propia (`DigifactProvider::creditNoteTotal`) | `cert/ncredtotal`; WK lo verificó. Fuera del contrato `Provider`. |
-| FPEQ | **No cubierto** | Régimen simplificado sin IVA; `Item` exige impuesto. Depende de la Parte A (`docs/DECISIONES-F3.md`). |
+| FPEQ | **Soportado** | Régimen simplificado sin IVA: el ítem va con `withoutTax` (sin bloque de impuestos) y exige frase 3/1. |
 | FCAP | **No cubierto** | Digifact no lo soporta (AL §7.1: sin rama en el switch). |
-| NABN, RECI | **No cubierto** | Sin IVA; sin ítems requiere `Items` vacío, sin ejemplo NUC que lo confirme. Depende de la Parte A para ítems. |
+| NABN | **Soportado** | Sin IVA. Sin ítems se envía `Items` vacío y `GrandTotal` con el total informado; sin ejemplo NUC que lo confirme (duda 5). |
+| RECI | **Soportado** | Sin IVA. Frase 4/x obligatoria (`PhraseRules`). Sin ítems o con ítems sin impuesto; sin ejemplo NUC que lo confirme (duda 5). |
 | RDON | **No cubierto** | Exige `TipoPersoneria` (R 2.5.9 #1) y el DTO no tiene ese dato. Decisión del orquestador. |
 | FEXP | No aplica | No es tipo de DTE; la exportación es FACT/FCAM con complemento (R p.81). |
 
@@ -125,7 +127,8 @@ Las URLs base de pruebas y producción que publican AL y WK **no** se copian al 
 
 ## Frases
 
-- FACT y FCAM: se validan con `PhraseRules` del driver Infile (matriz R p.28). **Reutilización entre
+- Todos los tipos: se validan con `PhraseRules`, que desde F4 vive en el núcleo (`src/Catalogs/PhraseRules.php`,
+  matriz R p.28). FPEQ exige 3/1. **Reutilización entre
   drivers**: candidato a moverse a un espacio común del núcleo; se deja así para no ampliar el alcance.
 - FESP: **no se envían frases**; si el documento las trae, `ValidationException`. AL marca el error
   «FRASES» para FESP con `TipoFrase`. Por confirmar.
@@ -156,11 +159,15 @@ Las URLs base de pruebas y producción que publican AL y WK **no** se copian al 
 9. Consulta de estado `Voided` (`SHARED_GETDTEINFO`, `ESTATUS`) y de documento por referencia
    (`SHARED_GETDTEINFO_BY_INTERNALID`, AL).
 10. Si `frases` en FESP las rechaza el certificador.
+11. Ítems sin impuesto (FPEQ, NABN, RECI): aquí `Taxes` va a `null` y `TotalTaxes` lleva IVA `0.00`. Sin ejemplo
+    NUC que confirme ninguna de las dos formas. Documentos sin ítems: `Items` vacío y `GrandTotal` informado.
 
 ## Pendientes fuera de F4
 
-- Parte A de F3 (ítems sin impuesto para FPEQ, FCAP, NABN, RECI, RDON): bloqueada por
-  `DtoValidationTest::test_item_rejects_invalid_quantities_prices_and_taxes`.
-- RDON: falta el dato de personería en el DTO.
+- Parte A de F3 (ítems sin impuesto): resuelta con `Item::$withoutTax` y `DocumentType::allowsItemsWithoutTax()`.
+  La prueba `DtoValidationTest::test_item_rejects_invalid_quantities_prices_and_taxes` no cambió.
+- FCAP en Digifact: sigue sin rama en el switch de AL (§7.1); no se soporta.
+- RDON (pendiente, decisión del orquestador): exige `TipoPersoneria` (R 2.5.9 #1) y el DTO no tiene ese dato.
+  Para habilitarlo hace falta añadir el dato a `Document`; hasta entonces `supports()` lo rechaza.
 - Consulta de NIT y CUI (`lookupTaxId`, `lookupCui`): no implementada; `TaxpayerLookup` es opcional
   por driver según la spec.

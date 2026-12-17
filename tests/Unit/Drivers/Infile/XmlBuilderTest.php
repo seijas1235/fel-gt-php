@@ -7,6 +7,8 @@ namespace TechPos\FelGt\Tests\Unit\Drivers\Infile;
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\TestCase;
+use TechPos\FelGt\Catalogs\PhraseRules;
+use TechPos\FelGt\Data\Address;
 use TechPos\FelGt\Data\Complement;
 use TechPos\FelGt\Data\Document;
 use TechPos\FelGt\Data\Issuer;
@@ -16,7 +18,6 @@ use TechPos\FelGt\Data\ReferenceNote;
 use TechPos\FelGt\Data\Tax;
 use TechPos\FelGt\Drivers\Infile\AnnulmentXmlBuilder;
 use TechPos\FelGt\Drivers\Infile\ComplementXmlWriter;
-use TechPos\FelGt\Drivers\Infile\PhraseRules;
 use TechPos\FelGt\Drivers\Infile\XmlBuilder;
 use TechPos\FelGt\Enums\Currency;
 use TechPos\FelGt\Enums\DocumentType;
@@ -399,11 +400,136 @@ final class XmlBuilderTest extends TestCase
         $this->assertCount(2, $errors);
     }
 
+    public function test_fpeq_item_without_tax_has_no_tax_block_and_writes_phrase_3_1(): void
+    {
+        $document = InfileFixtures::document([
+            'type' => DocumentType::SmallTaxpayerInvoice,
+            'issuer' => $this->smallTaxpayerIssuer(),
+            'items' => [$this->itemWithoutTax()],
+            'phrases' => [new Phrase(3, 1)],
+        ]);
+        $xpath = InfileFixtures::xpath($this->build($document));
+
+        $this->assertSame('FPEQ', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
+        $this->assertSame('PEQ', InfileFixtures::value($xpath, '//dte:Emisor/@AfiliacionIVA'));
+        $this->assertSame('3', InfileFixtures::value($xpath, '//dte:Frase/@TipoFrase'));
+        $this->assertSame('1', InfileFixtures::value($xpath, '//dte:Frase/@CodigoEscenario'));
+        $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:Impuestos)'));
+        $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:Impuesto)'));
+        $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:TotalImpuesto)'));
+        $this->assertSame('224.000000', InfileFixtures::value($xpath, '//dte:Item/dte:Total'));
+        $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
+    }
+
+    public function test_fpeq_without_phrase_3_1_is_a_validation_error(): void
+    {
+        $this->assertValidationError(
+            InfileFixtures::document([
+                'type' => DocumentType::SmallTaxpayerInvoice,
+                'items' => [$this->itemWithoutTax()],
+                'phrases' => [new Phrase(1, 1)],
+            ]),
+            'falta la frase 3/1 requerida en FPEQ',
+        );
+    }
+
+    public function test_fcap_requires_cambiaria_complement_and_writes_each_abono(): void
+    {
+        $this->assertValidationError(
+            InfileFixtures::document([
+                'type' => DocumentType::SmallTaxpayerCambiaria,
+                'items' => [$this->itemWithoutTax()],
+                'phrases' => [new Phrase(3, 1)],
+            ]),
+            'complemento Cambiaria: obligatorio en FCAP',
+        );
+
+        $document = InfileFixtures::document([
+            'type' => DocumentType::SmallTaxpayerCambiaria,
+            'items' => [$this->itemWithoutTax()],
+            'phrases' => [new Phrase(3, 1)],
+            'complements' => [new Complement('Cambiaria', [
+                'NumeroAbono.1' => '1',
+                'FechaVencimiento.1' => '2027-01-15',
+                'MontoAbono.1' => '224.00',
+            ])],
+        ]);
+        $xpath = InfileFixtures::xpath($this->build($document));
+
+        $this->assertSame('FCAP', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
+        $this->assertSame('1', InfileFixtures::value($xpath, 'count(//cfc:Abono)'));
+        $this->assertSame('224.00', InfileFixtures::value($xpath, '//cfc:MontoAbono'));
+    }
+
+    public function test_nabn_without_items_writes_the_informed_total_and_no_taxes(): void
+    {
+        $document = InfileFixtures::document([
+            'type' => DocumentType::CreditAdvice,
+            'items' => [],
+            'grandTotal' => '150.00',
+            'phrases' => [],
+        ]);
+        $xpath = InfileFixtures::xpath($this->build($document));
+
+        $this->assertSame('NABN', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
+        $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:Item)'));
+        $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:Impuesto)'));
+        $this->assertSame('150.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
+    }
+
+    public function test_recibo_and_donation_receipt_without_items_keep_the_informed_total(): void
+    {
+        foreach ([[DocumentType::Receipt, 4, 6], [DocumentType::DonationReceipt, 4, 4]] as [$type, $phraseType, $scenario]) {
+            $document = InfileFixtures::document([
+                'type' => $type,
+                'items' => [],
+                'grandTotal' => '80.00',
+                'phrases' => [new Phrase($phraseType, $scenario)],
+            ]);
+            $xpath = InfileFixtures::xpath($this->build($document));
+
+            $this->assertSame($type->value, InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
+            $this->assertSame('80.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
+            $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:Impuesto)'));
+        }
+    }
+
+    public function test_receipt_item_without_tax_has_no_tax_block(): void
+    {
+        $document = InfileFixtures::document([
+            'type' => DocumentType::Receipt,
+            'items' => [$this->itemWithoutTax()],
+            'phrases' => [new Phrase(4, 6)],
+        ]);
+        $xpath = InfileFixtures::xpath($this->build($document));
+
+        $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:Impuestos)'));
+        $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
+    }
+
     public function test_builder_returns_utf8_declaration(): void
     {
         $xml = $this->build(InfileFixtures::document());
 
         $this->assertStringStartsWith('<?xml version="1.0" encoding="UTF-8"?>', $xml);
+    }
+
+    private function itemWithoutTax(): Item
+    {
+        return new Item(ItemType::Good, 'Producto ficticio', '2', 'UND', '112.00', '0', [], true);
+    }
+
+    private function smallTaxpayerIssuer(): Issuer
+    {
+        return new Issuer(
+            taxId: InfileFixtures::ISSUER_NIT,
+            legalName: 'EMISOR FICTICIO SOCIEDAD ANONIMA',
+            tradeName: 'EMISOR FICTICIO',
+            establishmentCode: '1',
+            address: new Address('Calle ficticia 1-23', 'Municipio ficticio', 'Departamento ficticio', '01001'),
+            vatAffiliation: VatAffiliation::SmallTaxpayer,
+            email: 'emisor@example.test',
+        );
     }
 
     private function build(Document $document): string

@@ -13,6 +13,7 @@ use Orchestra\Testbench\TestCase;
 use TechPos\FelGt\Data\Complement;
 use TechPos\FelGt\Data\InfileCredentials;
 use TechPos\FelGt\Data\Item;
+use TechPos\FelGt\Data\Phrase;
 use TechPos\FelGt\Data\Tax;
 use TechPos\FelGt\Data\VoidRequest;
 use TechPos\FelGt\Drivers\Digifact\DigifactProvider;
@@ -208,7 +209,7 @@ final class DigifactProviderTest extends TestCase
 
         $refused = 0;
 
-        foreach ([DocumentType::SmallTaxpayerInvoice, DocumentType::SmallTaxpayerCambiaria, DocumentType::CreditAdvice, DocumentType::Receipt, DocumentType::DonationReceipt, DocumentType::Export] as $type) {
+        foreach ([DocumentType::SmallTaxpayerCambiaria, DocumentType::DonationReceipt, DocumentType::Export] as $type) {
             $this->assertFalse($this->provider()->supports($type));
 
             try {
@@ -222,8 +223,86 @@ final class DigifactProviderTest extends TestCase
             }
         }
 
-        $this->assertSame(6, $refused);
+        $this->assertSame(3, $refused);
         Http::assertNothingSent();
+    }
+
+    public function test_supports_small_taxpayer_invoice_credit_advice_and_receipt(): void
+    {
+        foreach ([DocumentType::SmallTaxpayerInvoice, DocumentType::CreditAdvice, DocumentType::Receipt] as $type) {
+            $this->assertTrue($this->provider()->supports($type), $type->value);
+        }
+
+        $this->assertFalse($this->provider()->supports(DocumentType::SmallTaxpayerCambiaria));
+        $this->assertFalse($this->provider()->supports(DocumentType::DonationReceipt));
+    }
+
+    public function test_small_taxpayer_invoice_sends_items_without_tax_and_phrase_3_1(): void
+    {
+        $this->fakeFlow();
+
+        $this->provider()->issue(DigifactFixtures::document(DocumentType::SmallTaxpayerInvoice, [
+            'items' => [$this->itemWithoutTax()],
+            'phrases' => [new Phrase(3, 1)],
+        ]), DigifactFixtures::credentials());
+
+        $body = $this->sentCertifyBody();
+
+        $this->assertSame('FPEQ', $body['Header']['DocType']);
+        $this->assertNull($body['Items'][0]['Taxes']);
+        $this->assertSame('224.000000', $body['Items'][0]['Totals']['TotalItem']);
+        $this->assertSame('224.00', $body['Totals']['GrandTotal']['InvoiceTotal']);
+        $this->assertContains(['Name' => 'TipoFrase', 'Data' => '1', 'Value' => '3'], $body['Seller']['AdditionlInfo']);
+    }
+
+    public function test_small_taxpayer_invoice_without_phrase_3_1_is_a_validation_error_without_request(): void
+    {
+        Http::fake();
+
+        $this->expectException(ValidationException::class);
+
+        $this->provider()->issue(DigifactFixtures::document(DocumentType::SmallTaxpayerInvoice, [
+            'items' => [$this->itemWithoutTax()],
+            'phrases' => [new Phrase(1, 1)],
+        ]), DigifactFixtures::credentials());
+    }
+
+    public function test_credit_advice_without_items_sends_the_informed_grand_total(): void
+    {
+        $this->fakeFlow();
+
+        $this->provider()->issue(DigifactFixtures::document(DocumentType::CreditAdvice, [
+            'items' => [],
+            'grandTotal' => '150.00',
+        ]), DigifactFixtures::credentials());
+
+        $body = $this->sentCertifyBody();
+
+        $this->assertSame('NABN', $body['Header']['DocType']);
+        $this->assertSame([], $body['Items']);
+        $this->assertSame('150.00', $body['Totals']['GrandTotal']['InvoiceTotal']);
+    }
+
+    public function test_receipt_sends_items_without_tax_and_its_receipt_phrase(): void
+    {
+        $this->fakeFlow();
+
+        $this->provider()->issue(DigifactFixtures::document(DocumentType::Receipt, [
+            'items' => [$this->itemWithoutTax()],
+            'phrases' => [new Phrase(4, 6)],
+        ]), DigifactFixtures::credentials());
+
+        $body = $this->sentCertifyBody();
+
+        $this->assertSame('RECI', $body['Header']['DocType']);
+        $this->assertNull($body['Items'][0]['Taxes']);
+        $this->assertSame('224.000000', $body['Items'][0]['Totals']['TotalItem']);
+        $this->assertContains(['Name' => 'TipoFrase', 'Data' => '1', 'Value' => '4'], $body['Seller']['AdditionlInfo']);
+    }
+
+    private function itemWithoutTax(): Item
+    {
+        return new Item(ItemType::Service, 'Servicio ficticio', '2', 'UNI', '112.00', '0', [], true);
     }
 
     public function test_non_iva_and_exempt_taxes_are_unsupported(): void

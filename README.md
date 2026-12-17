@@ -36,17 +36,18 @@ Documentación de diseño: [docs/SPEC.md](docs/SPEC.md). Atribuciones: [NOTICE](
 ## Estado y hoja de ruta
 
 - [x] **F1. Diseño y especificación** (`docs/SPEC.md`, borrador 0.1)
-- [ ] **F2. Núcleo y catálogos**: contratos, DTO, enums, catálogos, impuestos con `bcmath`, validadores NIT/CUI,
+- [x] **F2. Núcleo y catálogos**: contratos, DTO, enums, catálogos, impuestos con `bcmath`, validadores NIT/CUI,
       excepciones, `Redactor`, manager, ServiceProvider y `FakeProvider`, con pruebas unitarias.
-- [ ] **F3. Driver Infile**: builder XML por tipo de documento, flujos unificado y separado, anulación, consulta
-      y mapeo de errores, con pruebas `Http::fake()`.
-- [ ] **F4. Driver Digifact**: builder JSON, login y token, certificar, anular, consultar y mapeo de errores.
+- [x] **F3. Driver Infile**: builder XML por tipo de documento, flujos unificado y separado, anulación, mapeo de
+      errores, con pruebas `Http::fake()`. La consulta por UUID no está disponible en Infile.
+- [x] **F4. Driver Digifact**: builder JSON, login y token, certificar, anular, consultar y mapeo de errores,
+      con pruebas `Http::fake()`.
 - [ ] **F5. Pruebas con XML reales**: contraste con XML de Infile anonimizados e integración opcional con los
       ambientes de prueba de ambos certificadores.
 - [ ] **F6. Publicación**: README completo, CHANGELOG, SemVer, revisión de NOTICE, CI, Packagist y versión 1.0.
 
-Hasta que se complete F2 a F4, el paquete **no emite documentos**. Los ejemplos de uso de este README son la
-API prevista.
+Los drivers Infile y Digifact están implementados y cubiertos por pruebas sin red. **No se han probado contra los
+ambientes de pruebas de los certificadores** (eso es F5). Los ejemplos de uso de este README son la API prevista.
 
 ## Requisitos e instalación
 
@@ -135,25 +136,47 @@ La forma exacta de indicar la clave en cada llamada se define en F2.
 
 ## Tipos de documento por driver
 
-Estado según la matriz de la spec (sección 5 y criterios de aceptación). **Planeado** significa previsto para la
-fase indicada. **Por verificar** significa que depende de que el certificador lo soporte en su ambiente de
-pruebas; `supports()` devolverá el resultado real.
+Estado real según el código de los drivers (`supports()`). **Soportado** significa que el driver arma el documento
+y lo envía; las rutas y el formato de respuesta siguen por confirmar con las credenciales de pruebas de cada
+certificador (ver [Estado actual y limitaciones conocidas](#estado-actual-y-limitaciones-conocidas)).
 
-| Tipo | Código | Infile (F3) | Digifact (F4) |
+| Tipo | Código | Infile | Digifact |
 |---|---|---|---|
-| Factura | FACT | Planeado | Planeado |
-| Factura cambiaria | FCAM | Planeado | Por verificar |
-| Factura pequeño contribuyente | FPEQ | Planeado | Por verificar |
-| Pequeño contribuyente cambiaria | FCAP | Planeado | Por verificar |
-| Factura especial | FESP | Planeado | Por verificar |
-| Nota de abono | NABN | Planeado | Por verificar |
-| Nota de crédito | NCRE | Planeado | Planeado (solo total, atajo) |
-| Nota de débito | NDEB | Planeado | Por verificar |
-| Recibo | RECI | Planeado | Por verificar |
-| Recibo por donación | RDON | Planeado | Por verificar |
-| Exportación (complemento) | FEXP | Planeado | Por verificar |
+| Factura | FACT | Soportado | Soportado |
+| Factura cambiaria | FCAM | Soportado (complemento `Cambiaria`) | Soportado (abonos en `AditionalData` `FCAMB`) |
+| Factura pequeño contribuyente | FPEQ | Soportado (sin impuesto; frase 3/1) | Soportado (sin impuesto; frase 3/1; ejemplo de AL con `DocType` erróneo) |
+| Pequeño contribuyente cambiaria | FCAP | Soportado (sin impuesto; frase 3/1; complemento `Cambiaria`) | No soportado (sin rama en la fuente de referencia) |
+| Factura especial | FESP | Soportado (complemento `Especial`) | Soportado (complemento `Especial`; sin frases) |
+| Nota de abono | NABN | Soportado (sin ítems: total informado) | Soportado (sin ítems: total informado; por confirmar) |
+| Nota de crédito | NCRE | Soportado (referencia a la nota) | Soportado (referencia a la nota; nota total `creditNoteTotal` fuera de `Provider`) |
+| Nota de débito | NDEB | Soportado (referencia a la nota) | Soportado (referencia a la nota) |
+| Recibo | RECI | Soportado (frase 4/x; sin ítems o sin impuesto) | Soportado (frase 4/x; sin ítems o sin impuesto; por confirmar) |
+| Recibo por donación | RDON | Soportado, sin `TipoPersoneria` (ver limitaciones) | No soportado (falta `TipoPersoneria` en el DTO) |
+| Exportación (complemento, no es tipo) | FEXP | Complemento `Exportacion` sobre FACT y FCAM | No soportado (complemento de exportación fuera de alcance) |
 
-Las notas de crédito y débito exigen la referencia al documento afectado (UUID, serie, número y motivo).
+Las notas de crédito y débito exigen la referencia al documento afectado (UUID, serie, número, fecha y motivo).
+Los ítems sin impuesto (`Item` con `withoutTax`) solo se admiten en FPEQ, FCAP, NABN, RECI y RDON.
+
+## Estado actual y limitaciones conocidas
+
+- **Rutas de Infile por confirmar:** firma, certificación y proceso unificado (y el cuerpo del unificado) son
+  placeholders hasta probarlos con credenciales de pruebas. Infile no tiene consulta de documento por UUID
+  (`find()` lanza `UnsupportedOperationException`); `checkCredentials()` no contacta al certificador.
+- **Rutas de Digifact por confirmar:** login, certificación, anulación, consulta y nota total están marcadas como
+  por confirmar en `config/fel-gt.php`. La anulación (`CancelFelGT`) **no está verificada**: en las pruebas de
+  referencia devolvió código 9019 con todas las formas probadas. El estado `Voided` no se lee de `GetDocument`.
+- **Contingencia no implementada:** no hay flujo de contingencia ni de `NumeroAcceso`.
+- **Escala de importes por validar con contador:** líneas a 6 decimales y totales a 2. Hay una discrepancia con
+  las reglas de referencia (`MontoGravable = round2(base / 1.12)`); hoy el IVA sale como residuo del neto.
+- **Sin XSD oficial:** el XML de Infile no se valida contra XSD. Los namespaces de los complementos y de
+  `GTAnulacionDocumento` están por verificar.
+- **RDON sin `TipoPersoneria`:** la regla 2.5.9 #1 lo exige y el DTO no tiene ese dato, así que el driver Infile lo
+  emite sin él y Digifact no lo soporta. Pendiente de decisión.
+- **Frases:** se validan las requeridas, las restricciones explícitas y la 4/1 de exportación. Las opcionales no se
+  rechazan; si el certificador las rechaza, habrá que cambiarlo.
+- **Pruebas sin certificador:** todas las pruebas usan datos ficticios y `Http::fake()`. Ninguna se ha ejecutado
+  contra los ambientes de pruebas de Infile o Digifact.
+- **Consulta de NIT y CUI (`TaxpayerLookup`):** no implementada en ningún driver.
 
 ## Arquitectura
 

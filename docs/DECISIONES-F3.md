@@ -20,6 +20,12 @@ con el manual vigente, los XSD o el ambiente de pruebas del certificador.
 
 FACT, FCAM, FESP, NCRE, NDEB, NABN, RECI, RDON (`InfileProvider::supports()`).
 
+Actualizado en F4 (orquestador, opción b): FPEQ y FCAP también están soportados. `Item` admite
+`withoutTax = true` (sin impuesto, `taxes = []`) solo en los tipos de `DocumentType::allowsItemsWithoutTax()`;
+la prueba `test_item_rejects_invalid_quantities_prices_and_taxes` no cambió. FCAP exige el complemento
+`Cambiaria` (catálogo: ejemplo con `ComplementoCambiaria`) y FPEQ/FCAP exigen la frase 3/1. `PhraseRules` se
+movió a `src/Catalogs/`. El punto «FPEQ y FCAP» de «No cubierto» queda superado.
+
 ## No cubierto (con motivo)
 
 - **FPEQ y FCAP**: el régimen simplificado no lleva IVA (hallazgos 2.4.6 y 8.1 #6), pero `Item` exige un

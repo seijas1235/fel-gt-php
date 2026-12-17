@@ -275,7 +275,7 @@ final class InfileProviderTest extends TestCase
 
         try {
             $this->provider()->issue(
-                InfileFixtures::document(['type' => DocumentType::SmallTaxpayerInvoice, 'phrases' => [new Phrase(3, 1)]]),
+                InfileFixtures::document(['type' => DocumentType::Export, 'phrases' => [new Phrase(1, 1)]]),
                 InfileFixtures::credentials(),
             );
             $this->fail('Se esperaba UnsupportedOperationException.');
@@ -307,12 +307,10 @@ final class InfileProviderTest extends TestCase
     {
         $provider = $this->provider();
 
-        foreach ([DocumentType::Invoice, DocumentType::CambiariaInvoice, DocumentType::SpecialInvoice, DocumentType::CreditAdvice, DocumentType::CreditNote, DocumentType::DebitNote, DocumentType::Receipt, DocumentType::DonationReceipt] as $type) {
+        foreach ([DocumentType::Invoice, DocumentType::CambiariaInvoice, DocumentType::SmallTaxpayerInvoice, DocumentType::SmallTaxpayerCambiaria, DocumentType::SpecialInvoice, DocumentType::CreditAdvice, DocumentType::CreditNote, DocumentType::DebitNote, DocumentType::Receipt, DocumentType::DonationReceipt] as $type) {
             $this->assertTrue($provider->supports($type), $type->value);
         }
 
-        $this->assertFalse($provider->supports(DocumentType::SmallTaxpayerInvoice));
-        $this->assertFalse($provider->supports(DocumentType::SmallTaxpayerCambiaria));
         $this->assertFalse($provider->supports(DocumentType::Export));
     }
 

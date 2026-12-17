@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TechPos\FelGt\Tests\Unit\Testing;
+
+use DateTimeImmutable;
+use PHPUnit\Framework\TestCase;
+use TechPos\FelGt\Data\Address;
+use TechPos\FelGt\Data\Document;
+use TechPos\FelGt\Data\Issuer;
+use TechPos\FelGt\Data\Item;
+use TechPos\FelGt\Data\InfileCredentials;
+use TechPos\FelGt\Data\Receiver;
+use TechPos\FelGt\Data\Tax;
+use TechPos\FelGt\Enums\Currency;
+use TechPos\FelGt\Enums\DocumentState;
+use TechPos\FelGt\Enums\DocumentType;
+use TechPos\FelGt\Enums\IdentificationType;
+use TechPos\FelGt\Enums\ItemType;
+use TechPos\FelGt\Enums\VatAffiliation;
+use TechPos\FelGt\Support\IdempotencyKey;
+use TechPos\FelGt\Testing\FakeProvider;
+use TechPos\FelGt\Data\VoidRequest;
+
+final class FakeProviderTest extends TestCase
+{
+    public function test_issue_records_document_and_find_reports_certified(): void
+    {
+        $fake = new FakeProvider();
+        $credentials = new InfileCredentials('usuario-ficticio', 'llave-ficticia', 'api-ficticia', 'id-ficticio');
+
+        $result = $fake->issue($this->document(), $credentials);
+
+        $this->assertTrue($result->success);
+        $this->assertCount(1, $fake->issued());
+        $fake->assertIssued(1);
+        $this->assertSame(DocumentState::Certified, $fake->find($result->uuid, $credentials)->state);
+        $this->assertSame(DocumentState::NotFound, $fake->find('00000000-0000-4000-8000-999999999999', $credentials)->state);
+    }
+
+    public function test_void_is_recorded_and_nothing_issued_assertion_passes_on_empty_provider(): void
+    {
+        $fake = new FakeProvider();
+        $credentials = new InfileCredentials('usuario-ficticio', 'llave-ficticia', 'api-ficticia', 'id-ficticio');
+
+        $fake->assertNothingIssued();
+
+        $result = $fake->void(
+            new VoidRequest('00000000-0000-4000-8000-000000000001', 'Error en el monto', new DateTimeImmutable()),
+            $credentials,
+        );
+
+        $this->assertTrue($result->confirmed);
+        $this->assertCount(1, $fake->voided());
+        $this->assertTrue($fake->supports(DocumentType::Invoice));
+    }
+
+    private function document(): Document
+    {
+        return new Document(
+            type: DocumentType::Invoice,
+            issuedAt: new DateTimeImmutable('2026-12-17 10:00:00'),
+            currency: Currency::Quetzal,
+            issuer: new Issuer(
+                taxId: '1234567-9',
+                legalName: 'EMPRESA FICTICIA SA',
+                tradeName: 'EMPRESA FICTICIA',
+                establishmentCode: '1',
+                address: new Address('Calle ficticia 1', 'Municipio ficticio', 'Departamento ficticio'),
+                vatAffiliation: VatAffiliation::General,
+            ),
+            receiver: new Receiver(IdentificationType::ConsumerFinal, 'CF', 'CONSUMIDOR FINAL'),
+            items: [new Item(ItemType::Good, 'Producto', '1', 'UND', '10.00', '0', [Tax::ivaAfecto()])],
+            reference: new IdempotencyKey('PRUEBA-0001'),
+        );
+    }
+}

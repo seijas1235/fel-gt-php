@@ -6,6 +6,7 @@
     "keywords": ["laravel", "fel", "guatemala", "sat", "dte", "infile", "digifact", "factura-electronica"],
     "require": {
         "php": "^8.2",
+        "ext-bcmath": "*",
         "ext-dom": "*",
         "ext-json": "*",
         "illuminate/support": "^11.0|^12.0",

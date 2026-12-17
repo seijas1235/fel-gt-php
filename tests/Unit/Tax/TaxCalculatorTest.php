@@ -1,0 +1,205 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TechPos\FelGt\Tests\Unit\Tax;
+
+use PHPUnit\Framework\TestCase;
+use TechPos\FelGt\Data\Address;
+use TechPos\FelGt\Data\Document;
+use TechPos\FelGt\Data\Issuer;
+use TechPos\FelGt\Data\Item;
+use TechPos\FelGt\Data\Receiver;
+use TechPos\FelGt\Data\Tax;
+use TechPos\FelGt\Enums\Currency;
+use TechPos\FelGt\Enums\DocumentType;
+use TechPos\FelGt\Enums\IdentificationType;
+use TechPos\FelGt\Enums\ItemType;
+use TechPos\FelGt\Enums\PricePolicy;
+use TechPos\FelGt\Enums\TaxType;
+use TechPos\FelGt\Enums\VatAffiliation;
+use TechPos\FelGt\Exceptions\ValidationException;
+use TechPos\FelGt\Support\IdempotencyKey;
+use TechPos\FelGt\Tax\TaxCalculator;
+
+final class TaxCalculatorTest extends TestCase
+{
+    private TaxCalculator $calculator;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->calculator = new TaxCalculator();
+    }
+
+    public function test_iva_included_extracts_base_from_the_total(): void
+    {
+        $totals = $this->calculator->calculateItem($this->item('1', '112.00', tax: Tax::ivaAfecto()), PricePolicy::VatIncluded);
+
+        $this->assertSame('112.000000', $totals->gross);
+        $this->assertSame('100.000000', $totals->base);
+        $this->assertSame('112.000000', $totals->lineTotal);
+        $this->assertSame('12.000000', $totals->taxes[0]->amount);
+    }
+
+    public function test_iva_included_rounds_base_to_six_decimals_and_keeps_the_remainder_as_tax(): void
+    {
+        $totals = $this->calculator->calculateItem($this->item('3', '10.00', tax: Tax::ivaAfecto()), PricePolicy::VatIncluded);
+
+        $this->assertSame('26.785714', $totals->base);
+        $this->assertSame('3.214286', $totals->taxes[0]->amount);
+        $this->assertSame('30.000000', $totals->lineTotal);
+    }
+
+    public function test_iva_excluded_adds_twelve_percent_on_top_of_the_price(): void
+    {
+        $totals = $this->calculator->calculateItem($this->item('2', '100.00', tax: Tax::ivaAfecto()), PricePolicy::VatExcluded);
+
+        $this->assertSame('200.000000', $totals->base);
+        $this->assertSame('24.000000', $totals->taxes[0]->amount);
+        $this->assertSame('224.000000', $totals->lineTotal);
+    }
+
+    public function test_exempt_item_has_no_tax_and_total_equals_base(): void
+    {
+        $exempt = $this->item('1', '100.00', tax: Tax::exempt(TaxType::Iva));
+
+        $included = $this->calculator->calculateItem($exempt, PricePolicy::VatIncluded);
+        $excluded = $this->calculator->calculateItem($exempt, PricePolicy::VatExcluded);
+
+        $this->assertSame('100.000000', $included->base);
+        $this->assertSame('0.000000', $included->taxes[0]->amount);
+        $this->assertSame('100.000000', $included->lineTotal);
+        $this->assertSame('100.000000', $excluded->base);
+        $this->assertSame('0.000000', $excluded->taxes[0]->amount);
+        $this->assertSame('100.000000', $excluded->lineTotal);
+        $this->assertSame(Tax::UNIT_EXEMPT, $included->taxes[0]->unitCode);
+    }
+
+    public function test_per_unit_tax_is_added_and_reported_with_quantity(): void
+    {
+        $beverages = new Tax(TaxType::BebidasNoAlcoholicas, Tax::UNIT_TAXABLE, null, '1.50');
+        $totals = $this->calculator->calculateItem(
+            $this->item('2', '50.00', tax: Tax::ivaAfecto(), extra: [$beverages]),
+            PricePolicy::VatExcluded,
+        );
+
+        $this->assertSame('100.000000', $totals->base);
+        $this->assertSame('12.000000', $totals->taxes[0]->amount);
+        $this->assertSame('3.000000', $totals->taxes[1]->amount);
+        $this->assertSame('2', $totals->taxes[1]->quantity);
+        $this->assertSame('115.000000', $totals->lineTotal);
+    }
+
+    public function test_per_unit_tax_included_is_removed_before_extracting_iva(): void
+    {
+        $beverages = new Tax(TaxType::BebidasNoAlcoholicas, Tax::UNIT_TAXABLE, null, '3.00');
+        $totals = $this->calculator->calculateItem(
+            $this->item('1', '112.00', tax: Tax::ivaAfecto(), extra: [$beverages]),
+            PricePolicy::VatIncluded,
+        );
+
+        $this->assertSame('97.321429', $totals->base);
+        $this->assertSame('11.678571', $totals->taxes[0]->amount);
+        $this->assertSame('3.000000', $totals->taxes[1]->amount);
+        $this->assertSame('112.000000', $totals->lineTotal);
+    }
+
+    public function test_discount_applies_before_tax_in_both_policies(): void
+    {
+        $included = $this->calculator->calculateItem(
+            $this->item('1', '100.00', discount: '10', tax: Tax::ivaAfecto()),
+            PricePolicy::VatIncluded,
+        );
+        $excluded = $this->calculator->calculateItem(
+            $this->item('1', '100.00', discount: '10', tax: Tax::ivaAfecto()),
+            PricePolicy::VatExcluded,
+        );
+
+        $this->assertSame('80.357143', $included->base);
+        $this->assertSame('9.642857', $included->taxes[0]->amount);
+        $this->assertSame('90.000000', $included->lineTotal);
+        $this->assertSame('90.000000', $excluded->base);
+        $this->assertSame('10.800000', $excluded->taxes[0]->amount);
+    }
+
+    public function test_discount_greater_than_gross_is_rejected(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        $this->calculator->calculateItem(
+            $this->item('1', '100.00', discount: '100.01', tax: Tax::ivaAfecto()),
+            PricePolicy::VatIncluded,
+        );
+    }
+
+    public function test_per_unit_taxes_greater_than_included_price_are_rejected(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        $beverages = new Tax(TaxType::BebidasAlcoholicas, Tax::UNIT_TAXABLE, null, '5.00');
+
+        $this->calculator->calculateItem(
+            $this->item('1', '1.00', tax: Tax::ivaAfecto(), extra: [$beverages]),
+            PricePolicy::VatIncluded,
+        );
+    }
+
+    public function test_document_totals_round_to_two_decimals_and_group_taxes_by_name(): void
+    {
+        $document = $this->document([
+            $this->item('1', '112.00', tax: Tax::ivaAfecto()),
+            $this->item('3', '10.00', tax: Tax::ivaAfecto()),
+            $this->item('1', '50.00', tax: Tax::exempt(TaxType::Iva)),
+        ]);
+
+        $totals = $this->calculator->calculateDocument($document);
+
+        $this->assertCount(3, $totals->lines);
+        $this->assertSame('192.00', $totals->grandTotal);
+        $this->assertSame('15.21', $totals->taxTotals['IVA']);
+    }
+
+    /**
+     * @param list<Tax> $extra
+     */
+    private function item(string $quantity, string $unitPrice, string $discount = '0', ?Tax $tax = null, array $extra = []): Item
+    {
+        $taxes = $tax === null ? [] : [$tax];
+
+        return new Item(
+            type: ItemType::Good,
+            description: 'Producto de prueba',
+            quantity: $quantity,
+            unit: 'UND',
+            unitPrice: $unitPrice,
+            discount: $discount,
+            taxes: array_merge($taxes, $extra),
+        );
+    }
+
+    /**
+     * @param list<Item> $items
+     */
+    private function document(array $items): Document
+    {
+        return new Document(
+            type: DocumentType::Invoice,
+            issuedAt: new \DateTimeImmutable('2026-12-17 10:00:00', new \DateTimeZone('UTC')),
+            currency: Currency::Quetzal,
+            issuer: new Issuer(
+                taxId: '1234567-9',
+                legalName: 'EMPRESA FICTICIA SA',
+                tradeName: 'EMPRESA FICTICIA',
+                establishmentCode: '1',
+                address: new Address('Calle ficticia 1', 'Municipio ficticio', 'Departamento ficticio'),
+                vatAffiliation: VatAffiliation::General,
+            ),
+            receiver: new Receiver(IdentificationType::ConsumerFinal, 'CF', 'CONSUMIDOR FINAL'),
+            items: $items,
+            reference: new IdempotencyKey('PRUEBA-0001'),
+            pricePolicy: PricePolicy::VatIncluded,
+        );
+    }
+}

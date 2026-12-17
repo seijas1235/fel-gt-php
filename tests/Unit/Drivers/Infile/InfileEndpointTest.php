@@ -88,11 +88,40 @@ final class InfileEndpointTest extends TestCase
     public function test_without_override_the_configured_url_and_path_are_used(): void
     {
         Http::fake([
-            'https://infile-pruebas.invalid/por-confirmar/proceso-unificado' => Http::response($this->fixture('respuesta-certificacion-ok.json'), 200),
+            'https://infile-pruebas.invalid/proceso-unificado' => Http::response($this->fixture('respuesta-certificacion-ok.json'), 200),
         ]);
 
         $this->provider()->issue(InfileFixtures::document(), InfileFixtures::credentials());
 
-        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://infile-pruebas.invalid/por-confirmar/proceso-unificado');
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://infile-pruebas.invalid/proceso-unificado');
+    }
+
+    public function test_default_configuration_points_to_the_documented_infile_hosts_and_paths(): void
+    {
+        $settings = InfileFixtures::settings();
+        $defaults = (require dirname(__DIR__, 4) . '/config/fel-gt.php')['drivers']['infile'];
+
+        $this->assertSame('https://certificador.feel.com.gt', $defaults['urls']['pruebas']);
+        $this->assertSame('https://certificador.feel.com.gt', $defaults['urls']['produccion']);
+        $this->assertSame('https://signer-emisores.feel.com.gt', $defaults['sign_urls']['pruebas']);
+        $this->assertSame('/sign_solicitud_firmas/firma_xml', $defaults['paths']['sign']);
+        $this->assertSame('/fel/certificacion/v2/dte/', $defaults['paths']['certify']);
+        $this->assertSame('/fel/anulacion/v2/dte/', $defaults['paths']['void']);
+        $this->assertSame('separado', $defaults['flow']);
+        $this->assertSame('/sign_solicitud_firmas/firma_xml', $settings->path('sign'));
+    }
+
+    public function test_sign_uses_the_signer_host_unless_the_call_brings_its_own_base_url(): void
+    {
+        $settings = InfileFixtures::settings();
+
+        $this->assertSame(
+            'https://firmador-pruebas.invalid/sign_solicitud_firmas/firma_xml',
+            $settings->operationUrl('sign', InfileFixtures::credentials()),
+        );
+        $this->assertSame(
+            'https://infile-pruebas.invalid/fel/certificacion/v2/dte/',
+            $settings->operationUrl('certify', InfileFixtures::credentials()),
+        );
     }
 }

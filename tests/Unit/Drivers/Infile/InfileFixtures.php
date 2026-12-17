@@ -46,7 +46,16 @@ final class InfileFixtures
     {
         $config = require dirname(__DIR__, 4) . '/config/fel-gt.php';
 
-        return array_replace_recursive($config['drivers']['infile'], $overrides);
+        // Hosts ficticios (las pruebas no salen a la red) con las rutas reales de la configuracion. El
+        // proceso unificado no esta en el manual de Infile: las pruebas del flujo unificado usan una ruta propia.
+        $testing = [
+            'urls' => ['pruebas' => 'https://infile-pruebas.invalid', 'produccion' => 'https://infile-produccion.invalid'],
+            'sign_urls' => ['pruebas' => 'https://firmador-pruebas.invalid', 'produccion' => 'https://firmador-produccion.invalid'],
+            'paths' => ['unified' => '/proceso-unificado'],
+            'flow' => 'unificado',
+        ];
+
+        return array_replace_recursive($config['drivers']['infile'], $testing, $overrides);
     }
 
     public static function settings(array $overrides = []): InfileSettings

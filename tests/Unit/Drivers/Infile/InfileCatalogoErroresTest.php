@@ -23,7 +23,7 @@ use TechPos\FelGt\Exceptions\ServiceUnavailableException;
  */
 final class InfileCatalogoErroresTest extends TestCase
 {
-    private const UNIFIED = 'https://infile-pruebas.invalid/por-confirmar/proceso-unificado';
+    private const UNIFIED = 'https://infile-pruebas.invalid/proceso-unificado';
 
     protected function provider(array $config = []): InfileProvider
     {

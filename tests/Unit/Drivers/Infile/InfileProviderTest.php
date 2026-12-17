@@ -29,9 +29,9 @@ use TechPos\FelGt\Exceptions\ValidationException;
 final class InfileProviderTest extends TestCase
 {
     private const BASE = 'https://infile-pruebas.invalid';
-    private const UNIFIED = self::BASE . '/por-confirmar/proceso-unificado';
-    private const SIGN = self::BASE . '/por-confirmar/firma';
-    private const CERTIFY = self::BASE . '/por-confirmar/certificacion';
+    private const UNIFIED = self::BASE . '/proceso-unificado';
+    private const SIGN = 'https://firmador-pruebas.invalid/sign_solicitud_firmas/firma_xml';
+    private const CERTIFY = self::BASE . '/fel/certificacion/v2/dte/';
     private const VOID = self::BASE . '/fel/anulacion/v2/dte/';
 
     /**

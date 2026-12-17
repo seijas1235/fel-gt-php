@@ -6,19 +6,33 @@ namespace TechPos\FelGt\Data;
 
 use TechPos\FelGt\Contracts\Credentials;
 use TechPos\FelGt\Enums\Environment;
+use TechPos\FelGt\Support\Endpoint;
 use TechPos\FelGt\Support\Redactor;
 use TechPos\FelGt\Support\Validation;
 
 /**
  * Credenciales de Digifact. La contrasena y los datos del NIT se ocultan en var_dump y serializacion.
+ *
+ * `baseUrl` y `paths` son opcionales: si vienen, sustituyen las de `config/fel-gt.php` en esta llamada
+ * (la aplicacion puede leerlos de su base de datos). Ver `Support\Endpoint` para las reglas.
  */
 final readonly class DigifactCredentials implements Credentials
 {
+    /**
+     * Operaciones que admiten ruta por llamada.
+     */
+    private const PATH_KEYS = ['login', 'certify', 'void', 'document', 'credit_note_total'];
+
+    /**
+     * @param array<string, string> $paths rutas por operacion (login, certify, void, document, credit_note_total)
+     */
     public function __construct(
         #[\SensitiveParameter] public string $taxId,
         #[\SensitiveParameter] public string $user,
         #[\SensitiveParameter] public string $password,
         public Environment $environment = Environment::Test,
+        public ?string $baseUrl = null,
+        public array $paths = [],
     ) {
         $errors = [];
 
@@ -28,7 +42,7 @@ final readonly class DigifactCredentials implements Credentials
             }
         }
 
-        Validation::noErrors($errors);
+        Validation::noErrors([...$errors, ...Endpoint::errors($baseUrl, $environment, $paths, self::PATH_KEYS)]);
     }
 
     public function driver(): string
@@ -67,6 +81,7 @@ final readonly class DigifactCredentials implements Credentials
             'user' => Redactor::MASK,
             'password' => Redactor::MASK,
             'environment' => $this->environment,
+            'baseUrl' => $this->baseUrl,
         ];
     }
 }

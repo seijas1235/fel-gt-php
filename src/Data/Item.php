@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TechPos\FelGt\Data;
+
+use TechPos\FelGt\Enums\ItemType;
+use TechPos\FelGt\Support\Money;
+use TechPos\FelGt\Support\Validation;
+
+/**
+ * Linea del documento. Los importes son cadenas decimales. Los totales se calculan con TaxCalculator.
+ * Regla de esta version: como maximo un impuesto porcentual por item.
+ */
+final readonly class Item
+{
+    /**
+     * @param list<Tax> $taxes
+     */
+    public function __construct(
+        public ItemType $type,
+        public string $description,
+        public string $quantity,
+        public string $unit,
+        public string $unitPrice,
+        public string $discount = '0',
+        public array $taxes = [],
+    ) {
+        $errors = [];
+
+        if (trim($description) === '') {
+            $errors[] = 'item.descripcion: obligatoria';
+        }
+
+        if (!Money::isDecimal($quantity) || Money::compare($quantity, '0') <= 0) {
+            $errors[] = 'item.cantidad: decimal mayor que 0';
+        }
+
+        if (trim($unit) === '') {
+            $errors[] = 'item.unidad: obligatoria';
+        }
+
+        if (!Money::isDecimal($unitPrice) || Money::compare($unitPrice, '0') < 0) {
+            $errors[] = 'item.precio_unitario: decimal no negativo';
+        }
+
+        if (!Money::isDecimal($discount) || Money::compare($discount, '0') < 0) {
+            $errors[] = 'item.descuento: decimal no negativo';
+        }
+
+        if ($taxes === []) {
+            $errors[] = 'item.impuestos: al menos un impuesto';
+        }
+
+        $percentageCount = 0;
+
+        foreach ($taxes as $tax) {
+            if (!$tax instanceof Tax) {
+                $errors[] = 'item.impuestos: cada elemento debe ser Tax';
+
+                break;
+            }
+
+            if ($tax->isPercentage()) {
+                $percentageCount++;
+            }
+        }
+
+        if ($percentageCount > 1) {
+            $errors[] = 'item.impuestos: solo se admite un impuesto porcentual por item';
+        }
+
+        Validation::noErrors($errors);
+    }
+
+    public function percentageTax(): ?Tax
+    {
+        foreach ($this->taxes as $tax) {
+            if ($tax->isPercentage()) {
+                return $tax;
+            }
+        }
+
+        return null;
+    }
+}

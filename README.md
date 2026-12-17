@@ -202,15 +202,17 @@ certificador.
 | Factura pequeño contribuyente | FPEQ | Soportado (sin impuesto; frase 3/1) | Soportado (sin impuesto; frase 3/1) |
 | Pequeño contribuyente cambiaria | FCAP | Soportado (sin impuesto; frase 3/1; complemento `Cambiaria`) | No soportado |
 | Factura especial | FESP | Soportado (complemento `Especial`) | Soportado (complemento `Especial`; sin frases) |
-| Nota de abono | NABN | Soportado (sin ítems: total informado) | Soportado (sin ítems: total informado; por confirmar) |
+| Nota de abono | NABN | Soportado (ítems sin impuesto; validado contra XSD) | Soportado (ítems sin impuesto; por confirmar; validado contra NUCSchema) |
 | Nota de crédito | NCRE | Soportado (referencia a la nota) | Soportado (referencia a la nota) |
 | Nota de débito | NDEB | Soportado (referencia a la nota) | Soportado (referencia a la nota) |
-| Recibo | RECI | Soportado (frase 4/x; sin ítems o sin impuesto) | Soportado (frase 4/x; por confirmar) |
-| Recibo por donación | RDON | Soportado, sin `TipoPersoneria` (ver limitaciones) | No soportado |
+| Recibo | RECI | Soportado (frase 4/x; ítems sin impuesto; validado contra XSD) | Soportado (frase 4/x; ítems sin impuesto; por confirmar; validado contra NUCSchema) |
+| Recibo por donación | RDON | Soportado (frase 4/4; ítems sin impuesto; validado contra XSD), sin `TipoPersoneria` (ver limitaciones) | No soportado |
 | Exportación (complemento, no es tipo) | FEXP | Complemento `Exportacion` sobre FACT y FCAM | No soportado |
 
 Las notas de crédito y débito exigen la referencia al documento afectado (UUID, serie, número, fecha y motivo).
 Los ítems sin impuesto (`Item` con `withoutTax`) solo se admiten en FPEQ, FCAP, NABN, RECI y RDON.
+Todos los tipos exigen al menos un ítem: el XSD de la SAT y `NUCSchema.json` de Digifact lo exigen. El total
+se calcula siempre desde los ítems (no hay total informado sin ítems).
 
 ## Estado actual y limitaciones conocidas
 

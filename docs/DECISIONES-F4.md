@@ -21,8 +21,8 @@ Con IVA afecto (unidad gravable 1), salvo FPEQ, NABN y RECI, que van sin impuest
 | NCRE total | Operación propia (`DigifactProvider::creditNoteTotal`) | `cert/ncredtotal`; WK lo verificó. Fuera del contrato `Provider`. |
 | FPEQ | **Soportado** | Régimen simplificado sin IVA: el ítem va con `withoutTax` (sin bloque de impuestos) y exige frase 3/1. |
 | FCAP | **No cubierto** | Digifact no lo soporta (AL §7.1: sin rama en el switch). |
-| NABN | **Soportado** | Sin IVA. Sin ítems se envía `Items` vacío y `GrandTotal` con el total informado; sin ejemplo NUC que lo confirme (duda 5). |
-| RECI | **Soportado** | Sin IVA. Frase 4/x obligatoria (`PhraseRules`). Sin ítems o con ítems sin impuesto; sin ejemplo NUC que lo confirme (duda 5). |
+| NABN | **Soportado** | Sin IVA. Exige al menos un ítem (sin impuesto, `withoutTax`); `GrandTotal` sale de los ítems. Validado contra `NUCSchema.json`; sin ejemplo NUC que lo confirme (duda 5). |
+| RECI | **Soportado** | Sin IVA. Frase 4/x obligatoria (`PhraseRules`). Exige al menos un ítem sin impuesto. Validado contra `NUCSchema.json`; sin ejemplo NUC que lo confirme (duda 5). |
 | RDON | **No cubierto** | Exige `TipoPersoneria` (R 2.5.9 #1) y el DTO no tiene ese dato. Decisión del orquestador. |
 | FEXP | No aplica | No es tipo de DTE; la exportación es FACT/FCAM con complemento (R p.81). |
 
@@ -171,8 +171,8 @@ Infile conserva sus rutas y URLs `.invalid` hasta F3 (`docs/DECISIONES-F3.md`).
 3. Si `VALIDAR_REFERENCIA_INTERNA = VALIDAR` rechaza duplicados (idempotencia real) o solo es un
    flag de AL.
 4. `TipoPersoneria` para RDON: de dónde sale (datos del emisor o del documento).
-5. Si Digifact acepta NABN y RECI sin ítems, y el JSON NUC de FPEQ (AL advierte que su ejemplo trae
-   `DocType = FACT`).
+5. ~~Si Digifact acepta NABN y RECI sin ítems~~ Resuelta: todos los tipos exigen al menos un ítem (NUCSchema de
+   Digifact). Queda abierto el JSON NUC de FPEQ (AL advierte que su ejemplo trae `DocType = FACT`).
 6. Tipo de ítem (`Bien`/`Servicio`), precio con o sin IVA y formato del NIT (con o sin guion) en
    `Buyer` y `Seller`.
 7. Si la consulta por autorización debe ser `GetDocument` (usuario completo, según WK) o usar
@@ -182,7 +182,7 @@ Infile conserva sus rutas y URLs `.invalid` hasta F3 (`docs/DECISIONES-F3.md`).
    (`SHARED_GETDTEINFO_BY_INTERNALID`, AL).
 10. Si `frases` en FESP las rechaza el certificador.
 11. Ítems sin impuesto (FPEQ, NABN, RECI): aquí `Taxes` va a `null` y `TotalTaxes` lleva IVA `0.00`. Sin ejemplo
-    NUC que confirme ninguna de las dos formas. Documentos sin ítems: `Items` vacío y `GrandTotal` informado.
+    NUC que confirme ninguna de las dos formas. Documentos sin ítems: retirados; todos los tipos exigen ítems.
 
 ### Hallazgos de la comparación con la documentación oficial (F4, revisión de rutas)
 

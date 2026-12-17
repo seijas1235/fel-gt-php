@@ -4,12 +4,18 @@ Documento de trabajo de la fase F3 de `docs/SPEC.md`. Recoge lo que la spec y lo
 los cambios mínimos hechos en F2 y las dudas abiertas. Las marcadas «SAT/Infile» solo se resuelven
 con el manual vigente, los XSD o el ambiente de pruebas del certificador.
 
+## Actualización: todos los tipos exigen al menos un ítem
+
+Decisión del usuario: el XSD de la SAT y `NUCSchema.json` de Digifact exigen al menos un ítem. Por eso se
+retiró la excepción de documentos sin ítems (ver los puntos «Cambios mínimos en F2» y «Dudas abiertas» 7).
+`DocumentType::allowsWithoutItems()` y el parámetro `Document::$grandTotal` se eliminan; `Document` rechaza
+`items = []` en cualquier tipo, y el total se calcula siempre desde los ítems. Los ítems de NABN, RECI y RDON
+siguen pudiendo ser sin impuesto (`withoutTax`).
+
 ## Cambios mínimos en F2 (anotados)
 
-- `Enums\DocumentType::allowsWithoutItems()`: NABN, RECI y RDON pueden emitirse sin ítems (ejemplos
-  oficiales sin `Items`; autorizado en el encargo).
-- `Data\Document`: nuevo parámetro final opcional `?string $grandTotal`. Sin ítems, el total es obligatorio
-  (decimal > 0); con ítems, no se admite. Sin este dato un documento sin ítems no tendría importe.
+- `Enums\DocumentType::allowsWithoutItems()` y `Data\Document::$grandTotal`: **retirados** (ver la actualización
+  de arriba). Eran la excepción de NABN, RECI y RDON sin ítems, que el XSD no admite.
 - `Data\VoidRequest`: nuevos parámetros finales opcionales `issuerTaxId`, `receiverId`, `originIssuedAt`.
   La anulación de Infile exige NITEmisor, IDReceptor y FechaEmisionDocumentoAnular, que `VoidRequest` no
   llevaba. El driver valida su presencia antes de enviar nada.
@@ -97,7 +103,9 @@ movió a `src/Catalogs/`. El punto «FPEQ y FCAP» de «No cubierto» queda supe
 - `Receptor/@IDReceptor` se envía tal cual; `NITEmisor` y `NITEmisor` de anulación se normalizan (sin guion).
   Duda: si el NIT del receptor también va sin guion.
 - `DireccionReceptor` se omite si el receptor no trae dirección.
-- Documentos sin ítems: `TotalImpuestos` vacío. Duda SAT/Infile sobre si el XSD lo admite.
+- Documentos sin ítems: retirado (todos los tipos exigen ítems). `TotalImpuestos` con sus `TotalImpuesto`
+  calculados desde los ítems; si el documento no tiene impuestos, el elemento se omite (el XSD no admite
+  `TotalImpuestos` vacío). Evidencia: ejemplos oficiales de RECIBO, NABN, RECIBO DE DONACION y pequeño contribuyente.
 
 ## Frases
 
@@ -141,7 +149,8 @@ movió a `src/Catalogs/`. El punto «FPEQ y FCAP» de «No cubierto» queda supe
 4. Si Infile acepta anulación sin firma (RM) o exige firma (R 4.6.6 y TechPOS).
 5. Namespaces y `Version` de los complementos Exportacion, Cambiaria, Especial y ReferenciasNota (SAT/Infile).
 6. Formato de fechas (con o sin offset) en emisión, referencia y anulación (SAT).
-7. Si `TotalImpuestos` vacío es válido para NABN, RECI y RDON sin ítems (SAT/Infile).
+7. ~~Si `TotalImpuestos` vacío es válido para NABN, RECI y RDON sin ítems~~ Resuelta: no aplica, todos los tipos
+   exigen al menos un ítem (XSD SAT y NUCSchema de Digifact).
 8. Si el receptor NIT va con o sin guion en `IDReceptor` (SAT/Infile).
 9. Respuesta de Infile ante una anulación ya hecha, y su UUID de respuesta (M p.11, SAT/Infile).
 10. Si existe un endpoint de prueba de credenciales (`checkCredentials`) (SAT/Infile).
@@ -177,7 +186,7 @@ Esquema usado: `GT_Documento-0.2.0.xsd` más `xmldsig-core-schema.xsd`, copiados
 | Tipo | Resultado |
 |---|---|
 | FACT, FCAM, FPEQ, FCAP, FESP, NCRE, NDEB, exportación, exento | Valida (tras excluir los hallazgos de la lista de abajo) |
-| NABN, RECI, RDON sin ítems | Falla sólo por `Items` faltante; la prueba fija ese único error |
+| NABN, RECI, RDON con un ítem sin impuesto | Valida (antes: sin ítems fallaba sólo por `Items` faltante; la excepción se retiró) |
 | USD con IVA | Valida |
 | USD con «BEBIDAS NO ALCOHOLICAS» | Falla: el enumerado `NombreCorto` del XSD no la incluye; la prueba fija el hallazgo |
 
@@ -197,8 +206,8 @@ reintento). Pendientes, marcados como incompletos: ERROR_429, ERROR_503 duplicad
 1. **`CodigoPostal` es `xs:integer` en el XSD**, pero el driver emite `<dte:CodigoPostal></dte:CodigoPostal>` vacío
    cuando el receptor (o el emisor) no trae código postal. Corregirlo exige decidir si el código postal pasa a ser
    obligatorio en `Address` (cambia fixtures y pruebas existentes) o si el elemento se omite (el XSD lo exige).
-2. **`Items` es obligatorio en el XSD**, pero el driver omite `Items` en NABN, RECI y RDON sin detalle (prueba fijada).
-   Decidir con SAT o Infile si estos documentos llevan un ítem resumen.
+2. ~~**`Items` es obligatorio en el XSD**, pero el driver omite `Items` en NABN, RECI y RDON sin detalle~~ Resuelta:
+   todos los tipos exigen al menos un ítem; NABN, RECI y RDON validan con un ítem sin impuesto.
 3. **Códigos del catálogo sin mapeo**: ERROR_429 debería ser `DailyLimitExceededException` (hoy es rechazo genérico);
    ERROR_503 ante duplicado debería devolver el UUID original (hoy es rechazo); un código en el cuerpo con HTTP 200 no
    se lee (el driver sólo mira HTTP y `resultado`). Requiere confirmar el contrato real de Infile.

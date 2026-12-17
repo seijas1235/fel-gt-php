@@ -54,7 +54,8 @@ o con el certificador antes de usarse en producción.
 ## Documento, referencias y frases
 
 - Un `Document` exige al menos un ítem para todos los tipos. El catálogo muestra NABN, RECI y RDON sin
-  ítems en los ejemplos; esa excepción queda para F3 (por verificar).
+  ítems en los ejemplos; esa excepción queda para F3 (por verificar). Resuelta en F3: se retiró; todos los tipos
+  exigen al menos un ítem (XSD SAT y NUCSchema de Digifact).
 - NCRE y NDEB exigen `ReferenceNote` (UUID, serie, número, fecha y motivo).
 - La fecha se guarda en `America/Guatemala`.
 - Las frases figuran en `Issuer::phrases` y en `Document::phrases`, como indica la spec. Solo `Document`

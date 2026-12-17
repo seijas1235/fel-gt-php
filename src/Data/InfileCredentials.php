@@ -14,7 +14,9 @@ use TechPos\FelGt\Support\Validation;
  * Credenciales de Infile. Los secretos se ocultan en var_dump y en la serializacion.
  *
  * `baseUrl` y `paths` son opcionales: si vienen, sustituyen las de `config/fel-gt.php` en esta llamada
- * (la aplicacion puede leerlos de su base de datos). Ver `Support\Endpoint` para las reglas.
+ * (la aplicacion puede leerlos de su base de datos). `urls` fija una URL completa por operacion y tiene prioridad
+ * sobre `baseUrl` + `paths` (el firmador y el certificador de Infile pueden estar en hosts distintos).
+ * Ver `Support\Endpoint` para las reglas.
  */
 final readonly class InfileCredentials implements Credentials
 {
@@ -25,6 +27,8 @@ final readonly class InfileCredentials implements Credentials
 
     /**
      * @param array<string, string> $paths rutas por operacion (unified, sign, certify, void), relativas a la URL base
+     * @param array<string, string> $urls URL completa por operacion (unified, sign, certify, void); tiene prioridad sobre `baseUrl` + `paths`
+     *                                    y permite hosts distintos para firmar, certificar y anular
      */
     public function __construct(
         #[\SensitiveParameter] public string $user,
@@ -34,6 +38,7 @@ final readonly class InfileCredentials implements Credentials
         public Environment $environment = Environment::Test,
         public ?string $baseUrl = null,
         public array $paths = [],
+        public array $urls = [],
     ) {
         $errors = [];
 
@@ -43,7 +48,7 @@ final readonly class InfileCredentials implements Credentials
             }
         }
 
-        Validation::noErrors([...$errors, ...Endpoint::errors($baseUrl, $environment, $paths, self::PATH_KEYS)]);
+        Validation::noErrors([...$errors, ...Endpoint::errors($baseUrl, $environment, $paths, self::PATH_KEYS), ...Endpoint::urlErrors($urls, $environment, self::PATH_KEYS)]);
     }
 
     public function driver(): string
@@ -84,6 +89,7 @@ final readonly class InfileCredentials implements Credentials
             'identifier' => Redactor::MASK,
             'environment' => $this->environment,
             'baseUrl' => $this->baseUrl,
+            'urls' => $this->urls,
         ];
     }
 }

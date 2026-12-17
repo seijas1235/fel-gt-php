@@ -14,6 +14,9 @@ use TechPos\FelGt\Support\Validation;
  * Los tres últimos datos son los del DTE original y los exige la anulación de Infile
  * (NITEmisor, IDReceptor y FechaEmisionDocumentoAnular). Son opcionales para no romper
  * a quien solo usa el UUID; el driver que los necesite los valida al anular.
+ *
+ * `identifier` es la clave de idempotencia de la anulacion que fija el consumidor (la usa Infile como
+ * cabecera `Identificador`); sin ella se usa `ANUL-{uuid}`.
  */
 final readonly class VoidRequest
 {
@@ -26,6 +29,7 @@ final readonly class VoidRequest
         public ?string $issuerTaxId = null,
         public ?string $receiverId = null,
         public ?DateTimeImmutable $originIssuedAt = null,
+        public ?string $identifier = null,
     ) {
         $errors = [];
 
@@ -37,8 +41,20 @@ final readonly class VoidRequest
             $errors[] = 'anulacion.motivo: obligatorio';
         }
 
+        if ($identifier !== null && (trim($identifier) === '' || strlen($identifier) > 100)) {
+            $errors[] = 'anulacion.identificador: no vacio y de hasta 100 caracteres';
+        }
+
         Validation::noErrors($errors);
 
         $this->date = GuatemalaClock::convert($date);
+    }
+
+    /**
+     * Identificador efectivo de la anulacion: el del consumidor o `ANUL-{uuid}`.
+     */
+    public function effectiveIdentifier(): string
+    {
+        return $this->identifier ?? 'ANUL-' . $this->uuid;
     }
 }

@@ -7,7 +7,8 @@ namespace TechPos\FelGt\Data;
 use DateTimeImmutable;
 
 /**
- * Resultado de una anulacion.
+ * Resultado de una anulacion. `uuid` es el del documento original; `voidUuid` es el UUID o numero de
+ * autorizacion de la anulacion que devuelve el certificador (null si la respuesta no lo trae).
  */
 final readonly class VoidResult
 {
@@ -19,6 +20,7 @@ final readonly class VoidResult
         public string $uuid,
         public ?DateTimeImmutable $voidedAt = null,
         public array $warnings = [],
+        public ?string $voidUuid = null,
     ) {
     }
 }

@@ -1,0 +1,24 @@
+techpos/fel-gt
+Copyright (c) 2026 TechPOS contributors. Licencia MIT (ver LICENSE).
+
+Este paquete es una implementación propia. Su diseño se informó estudiando la
+lógica (armado de documentos, catálogos, autenticación, certificación,
+anulación, manejo de errores) de los siguientes proyectos de código abierto,
+todos con licencia MIT. Se aprendió su lógica y se reescribió con otra
+estructura; no se copió código literal salvo lo registrado abajo.
+
+1. schoolaid/fel - Autor: schoolaid
+   https://github.com/schoolaid/fel - Licencia MIT
+2. rodmarzavala/infile-php - Autor: Rodmar Zavala (c) 2024
+   https://github.com/rodmarzavala/infile-php - Licencia MIT
+3. aalonzolu/digifact - Autor: AALONZOLU
+   https://github.com/aalonzolu/digifact - Licencia MIT
+4. waguilar33/kakaw - Autor: Will Aguilar
+   https://github.com/Waguilar33/kakaw - Licencia MIT
+
+Código copiado literalmente
+---------------------------
+(Ninguno por ahora.) Si en una fase futura se copia código literal de alguno
+de los proyectos anteriores, debe registrarse aquí: archivo de destino, archivo
+y commit de origen, autor y el aviso de copyright y de licencia MIT original
+del proyecto, que debe conservarse junto al fragmento copiado.

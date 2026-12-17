@@ -1,0 +1,14 @@
+/vendor/
+/node_modules/
+/.phpunit.cache/
+.phpunit.result.cache
+composer.lock
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+*.key
+/storage/
+.idea/
+.vscode/

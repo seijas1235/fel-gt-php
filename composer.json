@@ -1,0 +1,39 @@
+{
+    "name": "techpos/fel-gt",
+    "description": "Facturación electrónica (FEL) de Guatemala para Laravel: núcleo común y drivers Infile y Digifact, multiemisor y sin base de datos.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "fel", "guatemala", "sat", "dte", "infile", "digifact", "factura-electronica"],
+    "require": {
+        "php": "^8.2",
+        "ext-dom": "*",
+        "ext-json": "*",
+        "illuminate/support": "^11.0|^12.0",
+        "illuminate/http": "^11.0|^12.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5|^11.0",
+        "orchestra/testbench": "^9.0|^10.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "TechPos\\FelGt\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "TechPos\\FelGt\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": ["TechPos\\FelGt\\FelGtServiceProvider"],
+            "aliases": {"FelGt": "TechPos\\FelGt\\Facades\\FelGt"}
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

@@ -31,4 +31,16 @@ enum DocumentType: string
             default => false,
         };
     }
+
+    /**
+     * Indica si el tipo puede emitirse sin ítems; en ese caso el total se informa en el documento.
+     * Los ejemplos oficiales de NABN, RECI y RDON no traen ítems (docs/CATALOGO-EJEMPLOS-INFILE.md, cap. 2).
+     */
+    public function allowsWithoutItems(): bool
+    {
+        return match ($this) {
+            self::CreditAdvice, self::Receipt, self::DonationReceipt => true,
+            default => false,
+        };
+    }
 }

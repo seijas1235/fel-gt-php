@@ -10,6 +10,10 @@ use TechPos\FelGt\Support\Validation;
 
 /**
  * Solicitud de anulacion de un DTE ya certificado.
+ *
+ * Los tres últimos datos son los del DTE original y los exige la anulación de Infile
+ * (NITEmisor, IDReceptor y FechaEmisionDocumentoAnular). Son opcionales para no romper
+ * a quien solo usa el UUID; el driver que los necesite los valida al anular.
  */
 final readonly class VoidRequest
 {
@@ -19,6 +23,9 @@ final readonly class VoidRequest
         public string $uuid,
         public string $reason,
         DateTimeImmutable $date,
+        public ?string $issuerTaxId = null,
+        public ?string $receiverId = null,
+        public ?DateTimeImmutable $originIssuedAt = null,
     ) {
         $errors = [];
 

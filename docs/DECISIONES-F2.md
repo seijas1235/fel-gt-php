@@ -98,7 +98,7 @@ o con el certificador antes de usarse en producción.
 ## Manager, configuración y pruebas
 
 - `FelGtManager` no registra drivers. `driver()` lanza `ConfigurationException` hasta F3/F4.
-- Configuración: sin secretos. Las URLs son placeholders `.invalid` hasta confirmar endpoints (F3/F4).
+- Configuración: sin secretos. Las URLs de Infile eran placeholders `.invalid` en F2; hoy son las del manual de consumo (`DECISIONES-F3.md`).
 - `FakeProvider` usa `PHPUnit\Framework\Assert`: requiere PHPUnit en el proyecto que lo use (está en require-dev).
 - `ext-bcmath` añadido a `composer.json`: es obligatorio para el cálculo. Es un cambio de dependencias del paquete nuevo.
 - Ejecución: `composer install` OK; `vendor/bin/phpunit` con 55 tests y 197 aserciones en verde. Se ejecutó

@@ -58,14 +58,14 @@ movió a `src/Catalogs/`. El punto «FPEQ y FCAP» de «No cubierto» queda supe
 
 ## Flujos
 
-- **Unificado** (por defecto): un POST con `xml_dte` (XML sin firmar en base64), `nit_emisor` y
+- **Separado** (por defecto, el documentado): firma (`es_anulacion = N`) y luego certificación con el archivo firmado.
+- **Unificado** (opcional, sin ruta documentada): un POST con `xml_dte` (XML sin firmar en base64), `nit_emisor` y
   `correo_copia`. El cuerpo se asume igual al de certificación (duda Infile).
-- **Separado**: firma (`es_anulacion = N`) y luego certificación con el archivo firmado.
 - **Anulación**: firma con `es_anulacion = S` (como `TechPOS`; la regla 4.6.6 de R exige firma del emisor;
   RM la envía sin firmar, lo que contradice R). Luego POST al servicio de anulación. Identificador
   `ANUL-<uuid>` (decisión propia).
-- Rutas en `drivers.infile.paths`. Las de `unified`, `sign` y `certify` son **placeholders
-  «por-confirmar»**; `void` (`/fel/anulacion/v2/dte/`) viene del manual de consumo (M p.2 y p.5).
+- Rutas: ver «Rutas documentadas por Infile» más abajo (manual de consumo, diciembre de 2026). El flujo por
+  defecto pasó a `separado` porque el proceso unificado no figura en el manual.
 
 ## Reintentos y errores
 
@@ -155,9 +155,57 @@ movió a `src/Catalogs/`. El punto «FPEQ y FCAP» de «No cubierto» queda supe
 - **Redondeo:** ver `docs/DECISIONES-F2.md`, «Redondeo por línea».
 - `CorrelativoInterno` y `CorreoEmisor` no se tocaron.
 
+## Rutas documentadas por Infile (manual de consumo)
+
+Fuente: «Consumo Web Service, Guía de uso» de Infile, 01-06-2021 (`MANUAL DE CONSUMO.pdf`, 11 páginas). Las
+páginas citadas son las del PDF.
+
+| Dato | Valor documentado | Página |
+|---|---|---|
+| Certificación | `POST https://certificador.feel.com.gt/fel/certificacion/v2/dte/` | 2, 5 |
+| Anulación | `POST https://certificador.feel.com.gt/fel/anulacion/v2/dte/` | 2, 5 |
+| Firma | `POST https://signer-emisores.feel.com.gt/sign_solicitud_firmas/firma_xml` | 3 |
+| Pruebas y producción | Las URL son las mismas; cada emisor tiene un estado («Implementación») del lado del certificador | 2 |
+| Firma, cabeceras | Ninguna; el servicio es público | 3 |
+| Firma, cuerpo JSON | `llave` (llave de firma), `archivo` (XML en base64), `codigo` (código interno del sistema), `alias` (usuario de firma), `es_anulacion` (`N` o `S`) | 3-4 |
+| Firma, respuesta | JSON con `resultado`, `descripcion` y `archivo` (XML firmado, base64) | 5 (imagen) |
+| Certificación y anulación, cabeceras | `Usuario`, `Llave`, `Identificador` (código interno; reintentos durante 24 h) | 6-7, 11 |
+| Certificación y anulación, cuerpo JSON | `nit_emisor`, `correo_copia`, `xml_dte` (XML firmado en base64) | 6-7 |
+| Respuesta exitosa | JSON con `resultado: true`, `uuid`, `serie`, `numero`, `fecha`, `xml_certificado` **en base64** | 8 (imagen) |
+| Respuesta con errores | JSON con `resultado: false`, `cantidad_errores`, `descripcion_errores[].mensaje_error`, `uuid` vacío y `xml_certificado` vacío | 9 (imagen) |
+| Límite diario | 2000 llamadas por emisor en estado «Implementación» | 2 |
+| Sandbox | Serie `** PRUEBAS **` y una `alerta_infile` indicando que no tiene validez fiscal | 8, 11 |
+
+Cambios en el driver y la configuración a partir de esto:
+
+- `config/fel-gt.php`: `urls` apunta a `certificador.feel.com.gt` (ambos ambientes), nueva clave `sign_urls` con
+  `signer-emisores.feel.com.gt` y rutas `sign`, `certify` y `void` documentadas. `InfileSettings::operationUrl()` usa
+  `sign_urls` para la firma cuando la llamada no trae su propia URL base. El flujo por defecto es `separado`
+  (firma y luego certificación): es el único documentado.
+- El proceso unificado **no figura en el manual**. `paths.unified` queda vacío; quien use el flujo `unificado` debe
+  indicar la ruta (config o `InfileCredentials::$paths`/`$urls`). Sin ruta, el driver lanza `ConfigurationException`.
+- `xml_certificado` llega en base64 (p. 8), cosa que `ResponseParser` ya decodificaba. También acepta texto XML.
+- Las pruebas usan hosts ficticios `.invalid` con las rutas reales y una ruta propia para el flujo unificado.
+  `InfileEndpointTest` verifica los hosts y rutas por defecto de la configuración.
+
+Sigue dudoso:
+
+- La captura de Postman de la página 7 muestra `https://certificador.feel.com.gt/fel/certificacion/dte/` (sin
+  `v2`), mientras el texto de las páginas 2 y 5 dice `.../certificacion/v2/dte/`. Se adoptó `v2`, que figura dos
+  veces en el texto y coincide con la anulación.
+- El manual indica que Infile puede cambiar las URL de pruebas («consultar con su asesor», p. 2). El de 2021 pudo
+  quedar desactualizado.
+- `codigo` del servicio de firma: el manual dice «código interno del sistema de facturación» (p. 3) y el driver envía
+  `0`. Falta confirmar si debe coincidir con `Identificador`.
+- El manual no describe la respuesta de la anulación más allá de «mismo formato» (p. 8-9 y nota 1 de la p. 11). El
+  driver lee `resultado`, `uuid` y `fecha` como en la certificación.
+- En `informacion_adicional` y `numero` el tipo varía entre ejemplos (texto u objeto, texto o entero) (p. 8). El
+  driver los convierte a texto cuando son escalares; `informacion_adicional` no se usa.
+
 ## Dudas abiertas
 
-1. Rutas reales de firma, certificación y proceso unificado de Infile, y cuerpo del unificado (SAT/Infile).
+1. ~~Rutas reales de firma, certificación y proceso unificado de Infile~~ Resuelta salvo el proceso unificado (no
+   documentado) y la variante `v2` de la certificación; ver «Rutas documentadas por Infile».
 2. Namespace y versión de `GTAnulacionDocumento` (0.1.0 o 0.2.0) y nombres de atributos (SAT/Infile).
 3. Escala de `MontoGravable` e `MontoImpuesto` (6 o 2 decimales) y método del IVA (SAT).
 4. Si Infile acepta anulación sin firma (RM) o exige firma (R 4.6.6 y TechPOS).

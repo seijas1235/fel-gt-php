@@ -70,7 +70,7 @@ secretos y no dependen de `.env`. Cada llamada puede sustituirlas con `DigifactC
 
 Usuario de login: `GT.<NIT con 12 dígitos y ceros a la izquierda>.<usuario>`.
 
-Infile conserva sus rutas y URLs `.invalid` hasta F3 (`docs/DECISIONES-F3.md`).
+Infile usa las rutas documentadas en su manual de consumo (`docs/DECISIONES-F3.md`).
 
 ### Configuración por llamada (URL base y rutas)
 

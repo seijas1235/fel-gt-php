@@ -47,10 +47,16 @@ Primera versión preparada para publicación. Todavía no está en Packagist ni 
   `InvalidResponseException`. `FakeProvider` devuelve un XML certificado ficticio y un `voidUuid` ficticio.
 - Pruebas de XSD para precios sin IVA incluido, ítem exento (Infile) y redondeo por línea con varias líneas.
 
+- Infile: hosts y rutas tomados del manual de consumo de Infile. Certificación y anulación en
+  `https://certificador.feel.com.gt` (`/fel/certificacion/v2/dte/`, `/fel/anulacion/v2/dte/`, mismas URL para pruebas
+  y producción) y firma en `https://signer-emisores.feel.com.gt/sign_solicitud_firmas/firma_xml`, con la nueva clave
+  `drivers.infile.sign_urls`. El flujo por defecto pasa a `separado`; el proceso unificado no figura en el manual y
+  `paths.unified` queda vacío. Las pruebas de integración de Infile ya no requieren URL base ni rutas por variable.
+
 ### Limitaciones conocidas
 
 - No certificado ni validado contra Infile ni contra Digifact por sus autores originales.
-- Rutas de Infile para firma, certificación y proceso unificado por confirmar.
+- Infile: proceso unificado sin ruta documentada; la certificación `v2` por confirmar con el ambiente de pruebas.
 - Anulación de Digifact (`CancelFelGT`) no verificada en el ambiente de pruebas.
 - Digifact no soporta ítems con IVA exento (unidad gravable 2): lanza `UnsupportedOperationException`
   (representación en NUC por confirmar, `docs/DECISIONES-F4.md` punto 8).

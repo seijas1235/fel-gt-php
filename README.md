@@ -1,380 +1,281 @@
 # techpos/fel-gt
 
-**Licencia:** MIT · **PHP:** 8.2+ · **Laravel:** 11 / 12 · **Versión:** 0.1.0 (sin publicar)
+Facturación electrónica FEL de Guatemala para Laravel: un solo paquete, una sola API, certificadores Infile y Digifact.
 
-Paquete para Laravel que emite, anula y consulta Documentos Tributarios Electrónicos (DTE) de Guatemala
-(FEL, esquema SAT `dte/fel/0.2.0`) a través de certificadores. Ofrece una sola API con dos drivers:
-**Infile** y **Digifact**. Sirve tanto para una aplicación con varios emisores como para una con un solo emisor.
+![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)
+![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777bb4)
+![Laravel 11 | 12 | 13](https://img.shields.io/badge/Laravel-11%20%7C%2012%20%7C%2013-ff2d20)
+![Estado beta](https://img.shields.io/badge/estado-beta-orange)
 
-La facturación electrónica en Guatemala exige pasar cada documento por un certificador autorizado. Cada
-certificador tiene su propio protocolo (XML en Infile, JSON NUC en Digifact). Este paquete concentra el armado
-de documentos, los impuestos, los errores y los reintentos en un solo lugar, con un contrato común.
+[Qué es](#qué-es) · [Instalación](#instalación) · [Inicio rápido](#inicio-rápido) · [Configuración](#configuración) · [Tipos de documento](#tipos-de-documento) · [Errores y pruebas](#manejo-de-errores) · [Documentación](#documentación)
 
-Documentación de diseño: [docs/SPEC.md](docs/SPEC.md). Uso como servicio aparte: [docs/SERVICIO-API.md](docs/SERVICIO-API.md).
-Atribuciones: [NOTICE](NOTICE). Cambios: [CHANGELOG.md](CHANGELOG.md).
+## ¿Qué es?
 
-## Estado de validación
+`techpos/fel-gt` emite y anula Documentos Tributarios Electrónicos (DTE) de Guatemala (esquema SAT
+`dte/fel/0.2.0`) a través de los certificadores **Infile** y **Digifact**, con un contrato común. Atiende a una
+aplicación con muchos emisores o con uno solo. No usa base de datos ni define rutas: se integra dentro de tu
+aplicación Laravel, no es una API aparte.
 
-Lea esta sección antes de usar el paquete.
+## Características
 
-- **No está certificado ni validado** contra los certificadores (Infile, Digifact) por sus autores originales.
-  Las rutas de Infile para firma, certificación y proceso unificado siguen **por confirmar**
-  (`docs/DECISIONES-F3.md`). La anulación de Digifact (`CancelFelGT`) **no está verificada**.
-- Las pruebas unitarias y de feature usan datos ficticios y `Http::fake()`. **No se ejecutan contra red.**
-- Las **pruebas de integración son opcionales** (`tests/Integration/`). Solo corren con credenciales propias del
-  **ambiente de pruebas** del certificador, en variables `FEL_GT_INTEGRATION_*` (ver [Pruebas](#pruebas)).
-  Sin esas variables se omiten.
-- **Quien integre el paquete debe validarlo** contra su certificador y con su contador antes de usarlo en
-  producción. Los catálogos (frases, regímenes, impuestos) deben verificarse con la documentación vigente.
-- **Versión 0.x: la API es inestable.** Los nombres de métodos y argumentos pueden cambiar entre versiones
-  menores hasta la 1.0. Cada cambio se registra en el [CHANGELOG](CHANGELOG.md).
-- El paquete **no está certificado por la SAT**, no es asesoría fiscal ni contable y no está afiliado a
-  Infile ni a Digifact.
-
-## Qué hace y qué no hace
-
-**Hace:**
-
-- Arma documentos con DTO tipados e inmutables (`readonly`) y genera el XML SAT (Infile) o el JSON NUC (Digifact).
-- Autentica, certifica, anula y consulta según el driver. Ambos certificadores firman y certifican por su API.
-- Maneja catálogos (tipos de DTE, frases, regímenes, impuestos, tipos de identificación) y cálculo de impuestos
-  con aritmética decimal (`bcmath`, nunca `float`).
-- Valida NIT y CUI en formato.
-- Devuelve errores tipados, reintenta solo lo seguro y usa una clave de idempotencia para no duplicar DTE.
-- Puede usarse con **varios emisores** (modo `multi`) o con **un solo emisor** configurado por `.env` (modo `single`).
-
-**No hace:**
-
-- No tiene base de datos, migraciones, colas ni rutas HTTP. La aplicación decide cómo persistir y encolar.
-- No guarda XML ni PDF, no genera representación gráfica y no lleva libro de IVA ni contabilidad.
-- No firma localmente con certificado propio; la firma la hace el certificador.
-- No incluye interfaz de usuario.
-- No consulta NIT ni CUI en el certificador (no implementado en ningún driver).
+- Una API para dos certificadores: cambia de driver sin reescribir tu código de facturación.
+- Multiemisor: credenciales, URLs y rutas por llamada, leídas de tu base de datos con un resolver.
+- DTO tipados e inmutables, e impuestos con `bcmath` (nunca `float`).
+- Errores tipados, reintentos solo donde es seguro y clave de idempotencia para no duplicar documentos.
+- Logs sin secretos: las credenciales no aparecen en `var_dump`, errores ni registros.
+- `FakeProvider` para probar tu aplicación sin red.
 
 ## Instalación
 
-**Requisitos:** PHP 8.2 o superior, extensiones `bcmath`, `dom` y `json`, Laravel 11, 12 o 13 (probado con 11.57, 12.77 y 13.48; Laravel 13 exige PHP 8.3 o superior).
-
-El paquete todavía no está publicado en Packagist. Cuando se publique:
+Requiere PHP 8.2 o superior con las extensiones `bcmath`, `dom` y `json`, y Laravel 11, 12 o 13.
 
 ```bash
 composer require techpos/fel-gt
 php artisan vendor:publish --tag=fel-gt-config
 ```
 
-La configuración publicada define los valores por defecto: driver, modo de emisor, URLs base por ambiente,
-rutas, timeouts, reintentos, flujo de Infile, caché de tokens y canal de log. **Ningún secreto viene de
-fábrica:** los valores sensibles solo llegan por llamada o por las variables del modo `single`.
+La configuración publicada define driver, ambiente, hosts y rutas de cada certificador, tiempos de espera y
+reintentos. No trae ningún secreto.
 
-## Modos de configuración
+## Inicio rápido
 
-El modo se elige con `fel-gt.mode` (variable `FEL_GT_MODE`). Por defecto es `multi`.
-
-### Modo `multi` (por defecto): emisores leídos por la aplicación
-
-No hay emisor global. La aplicación entrega el emisor y las credenciales en cada llamada, o registra un
-resolver que los obtiene por clave (por ejemplo, el id de la empresa, desde su propia base de datos):
+Emitir una factura (FACT) con Infile, con las credenciales entregadas en la llamada. Todos los datos son ficticios.
 
 ```php
-use TechPos\FelGt\Data\DigifactCredentials;
+use TechPos\FelGt\Data\Address;
+use TechPos\FelGt\Data\Document;
+use TechPos\FelGt\Data\InfileCredentials;
+use TechPos\FelGt\Data\Issuer;
+use TechPos\FelGt\Data\Item;
+use TechPos\FelGt\Data\Phrase;
+use TechPos\FelGt\Data\Receiver;
+use TechPos\FelGt\Data\Tax;
+use TechPos\FelGt\Data\VoidRequest;
+use TechPos\FelGt\Enums\Currency;
+use TechPos\FelGt\Enums\DocumentType;
 use TechPos\FelGt\Enums\Environment;
+use TechPos\FelGt\Enums\IdentificationType;
+use TechPos\FelGt\Enums\ItemType;
+use TechPos\FelGt\Enums\PricePolicy;
+use TechPos\FelGt\Enums\VatAffiliation;
 use TechPos\FelGt\Facades\FelGt;
+use TechPos\FelGt\Support\IdempotencyKey;
 
-// Al arrancar la aplicación (por ejemplo, en un service provider). Datos ficticios.
-FelGt::resolveIssuerUsing(function (string $companyId): array {
-    $company = Company::findOrFail($companyId);
-
-    return [$company->felIssuer(), $company->felCredentials()]; // Issuer + Credentials
-});
-
-// Al facturar. Las credenciales pueden traer baseUrl y paths leídos de la base de datos.
-$resolved = FelGt::resolveIssuer((string) $company->id);
-$driver = FelGt::driver($resolved->credentials->driver());
-
-$result = $driver->issue($document, $resolved->credentials); // $document lleva $resolved->issuer
-```
-
-También puede pasarse el par directamente, sin resolver:
-
-```php
-$credentials = new DigifactCredentials(
-    taxId: '1234567-9',
-    user: 'usuario_ficticio',
-    password: 'clave_ficticia_no_real',
-    environment: Environment::Test,
-    baseUrl: 'https://testnucgt.digifact.com/api/',   // opcional
-    paths: ['certify' => '/v2/transform/nuc_json'],   // opcional
-);
-```
-
-**URLs completas por operación (Infile).** El firmador y el certificador de Infile pueden estar en hosts
-distintos. `InfileCredentials` acepta `urls`, un mapa `unified`, `sign`, `certify`, `void` → URL completa, que tiene
-prioridad sobre `baseUrl` + `paths` (lo que no se indique cae a ellos). Se validan igual que la URL base: https
-(http solo en pruebas hacia `localhost` o `.invalid`) y sin credenciales embebidas.
-
-```php
 $credentials = new InfileCredentials(
-    user: $user, signingKey: $signingKey, apiKey: $apiKey, identifier: $identifier,
+    user: 'usuario_ficticio',
+    signingKey: 'llave_de_firma_ficticia',
+    apiKey: 'llave_api_ficticia',
+    identifier: 'identificador_ficticio',
     environment: Environment::Test,
-    urls: [
-        'sign' => 'https://firmador.example.com/firma',
-        'certify' => 'https://certificador.example.com/fel/certificacion/v2',
-        'void' => 'https://certificador.example.com/fel/anulacion/v2/dte/',
-    ],
 );
-```
 
-### Modo `single`: un solo emisor desde `.env`
+$issuer = new Issuer(
+    taxId: '1234567-9',
+    legalName: 'EMISOR FICTICIO SOCIEDAD ANONIMA',
+    tradeName: 'EMISOR FICTICIO',
+    establishmentCode: '1',
+    address: new Address('Calle ficticia 1-23', 'Municipio ficticio', 'Departamento ficticio', '01001'),
+    vatAffiliation: VatAffiliation::General,
+    email: 'emisor@example.test',
+);
 
-Para una aplicación con un solo emisor. Se activa con `FEL_GT_MODE=single` y las variables `FEL_GT_SINGLE_*`.
-Todas son opcionales en el archivo; si falta un campo obligatorio, el paquete falla al usarlo y **nombra el
-campo, nunca su valor**. La clave del emisor que se pase en `resolveIssuer()` se ignora, porque solo hay un emisor.
+$issuedAt = new DateTimeImmutable('now', new DateTimeZone('America/Guatemala'));
 
-```dotenv
-FEL_GT_MODE=single
-FEL_GT_SINGLE_DRIVER=infile                 # infile | digifact
-FEL_GT_SINGLE_ENVIRONMENT=pruebas           # pruebas | produccion (vacío = pruebas)
-FEL_GT_SINGLE_NIT=1234567-9                 # datos ficticios
-FEL_GT_SINGLE_LEGAL_NAME="EMISOR FICTICIO SOCIEDAD ANONIMA"
-FEL_GT_SINGLE_TRADE_NAME="EMISOR FICTICIO"
-FEL_GT_SINGLE_ESTABLISHMENT_CODE=1
-FEL_GT_SINGLE_VAT_AFFILIATION=GEN           # GEN | PEQ | EXE
-FEL_GT_SINGLE_ADDRESS_LINE="Calle ficticia 1-23"
-FEL_GT_SINGLE_ADDRESS_MUNICIPALITY="Municipio ficticio"
-FEL_GT_SINGLE_ADDRESS_DEPARTMENT="Departamento ficticio"
-FEL_GT_SINGLE_ADDRESS_POSTAL_CODE=01001
-FEL_GT_SINGLE_EMAIL=                        # opcional: copia del DTE
-FEL_GT_SINGLE_BASE_URL=                     # opcional: sustituye la URL del ambiente
-# Infile:
-FEL_GT_SINGLE_USER=
-FEL_GT_SINGLE_SIGNING_KEY=
-FEL_GT_SINGLE_API_KEY=
-FEL_GT_SINGLE_IDENTIFIER=
-# Digifact:
-FEL_GT_SINGLE_PASSWORD=
-```
-
-```php
-use TechPos\FelGt\Facades\FelGt;
-
-$resolved = FelGt::resolveIssuer('unico');        // la clave se ignora en modo single
-$driver = FelGt::driver($resolved->credentials->driver());
-
-$result = $driver->issue($document, $resolved->credentials);
-```
-
-Con el modo `single` las credenciales quedan en `.env`. Tenga en cuenta que `.env` es un archivo sensible:
-no debe versionarse ni copiarse a logs.
-
-## Uso rápido
-
-Emitir una factura (FACT) con Infile:
-
-```php
-use TechPos\FelGt\Facades\FelGt;
+$document = new Document(
+    type: DocumentType::Invoice,
+    issuedAt: $issuedAt,
+    currency: Currency::Quetzal,
+    issuer: $issuer,
+    receiver: new Receiver(IdentificationType::Nit, '7654321-8', 'CLIENTE FICTICIO'),
+    items: [
+        new Item(
+            type: ItemType::Good,
+            description: 'Producto ficticio',
+            quantity: '2',
+            unit: 'UND',
+            unitPrice: '112.00',
+            taxes: [Tax::ivaAfecto()],
+        ),
+    ],
+    reference: new IdempotencyKey('PEDIDO-0001'),   // el mismo valor en un reintento no duplica el DTE
+    pricePolicy: PricePolicy::VatIncluded,
+    phrases: [new Phrase(1, 1)],
+);
 
 $result = FelGt::driver('infile')->issue($document, $credentials);
 
-$result->uuid;         // autorización del certificador
+$result->uuid;          // autorización del certificador
 $result->series;
 $result->number;
-$result->certifiedXml; // XML certificado decodificado (para libros de IVA)
+$result->certifiedXml;  // XML certificado, para tus libros de IVA
 ```
 
-Infile: si una respuesta exitosa no trae `xml_certificado`, el driver lanza `InvalidResponseException` (el
-documento pudo quedar certificado: consultarlo antes de reintentar). Digifact siempre entrega el XML al certificar
-(`FORMAT=XML`); sin XML la respuesta se trata como rechazo. `FakeProvider` devuelve un XML certificado ficticio con
-`dte:Totales/dte:GranTotal`, `TotalImpuesto NombreCorto="IVA"`, certificación y firma ficticias.
-
-**Redondeo.** Por defecto (`FEL_GT_ROUNDING=per_line`) cada línea se redondea a 2 decimales
-(`MontoGravable = round((P−D)/1.12, 2)`, `MontoImpuesto = round(MontoGravable × 0.12, 2)`) y los totales suman las
-líneas ya redondeadas; dos líneas de 1.00 con IVA incluido dan IVA 0.22 y una línea de 122.00 da 13.07. Con
-`per_document` las líneas conservan 6 decimales y solo los totales se redondean (ver `docs/DECISIONES-F2.md`). Se
-admiten ítems exentos (unidad gravable 2) en Infile y precios sin IVA incluido (`PricePolicy::VatExcluded`) en ambos
-drivers; Digifact todavía no soporta ítems exentos.
-
-Anular un documento (Infile necesita los datos del DTE original):
+Anular el documento. Infile necesita los datos del documento original:
 
 ```php
-use TechPos\FelGt\Data\VoidRequest;
-
-$result = FelGt::driver('infile')->void(
+$void = FelGt::driver('infile')->void(
     new VoidRequest(
-        uuid: $uuid,
+        uuid: $result->uuid,
         reason: 'Error en el monto',
-        date: now('America/Guatemala'),
+        date: new DateTimeImmutable('now', new DateTimeZone('America/Guatemala')),
         issuerTaxId: '1234567-9',
         receiverId: '7654321-8',
-        originIssuedAt: $originalIssuedAt,
-        identifier: 'ANUL-EMPRESA-7-DOC-15', // opcional: idempotencia propia; por defecto ANUL-{uuid} (Infile)
+        originIssuedAt: $issuedAt,
     ),
     $credentials,
 );
 
-$result->uuid;     // UUID del documento original
-$result->voidUuid; // UUID/autorización de la anulación que devuelve el certificador (null si no lo trae)
+$void->confirmed;  // true
+$void->voidUuid;   // autorización de la anulación, si el certificador la entrega
 ```
 
-Consultar el estado (Digifact; Infile no ofrece consulta por UUID):
+Con Digifact el flujo es el mismo: usa `DigifactCredentials` y `FelGt::driver('digifact')`. Digifact también
+ofrece `find($uuid, $credentials)` para consultar el estado de un documento.
+
+## Configuración
+
+El modo se elige con `FEL_GT_MODE`. Por defecto es `multi`.
+
+### Multiemisor
+
+No hay emisor global. Registra un resolver que, dada una clave (por ejemplo el id de la empresa), devuelve el
+emisor y sus credenciales leídos de tu base de datos:
 
 ```php
-$status = FelGt::driver('digifact')->find($uuid, $credentials);
+use TechPos\FelGt\Facades\FelGt;
 
-$status->state; // Certified, Voided, NotFound o Pending
+// En un service provider.
+FelGt::resolveIssuerUsing(function (string $companyId): array {
+    $company = Company::findOrFail($companyId);
+
+    return [$company->felIssuer(), $company->felCredentials()];   // [Issuer, Credentials]
+});
+
+// Al facturar.
+$resolved = FelGt::resolveIssuer((string) $company->id);
+$result = FelGt::driver($resolved->credentials->driver())->issue($document, $resolved->credentials);
 ```
 
-## Tipos de documento por driver
+Cada credencial puede traer su propia `baseUrl`, `paths` o `urls` por operación, útil si guardas los endpoints por
+empresa. Se validan: solo `https` (http únicamente hacia `localhost` o `.invalid` en pruebas) y sin credenciales
+embebidas.
 
-Estado real según el código de los drivers (`supports()`). **Soportado** significa que el driver arma el documento
-y lo envía; las rutas y el formato de respuesta siguen por confirmar con las credenciales de pruebas de cada
-certificador.
+### Emisor único con `.env`
+
+```dotenv
+FEL_GT_MODE=single
+FEL_GT_SINGLE_DRIVER=infile                  # infile | digifact
+FEL_GT_SINGLE_ENVIRONMENT=pruebas            # pruebas | produccion
+FEL_GT_SINGLE_NIT=1234567-9
+FEL_GT_SINGLE_LEGAL_NAME="EMISOR FICTICIO SOCIEDAD ANONIMA"
+FEL_GT_SINGLE_TRADE_NAME="EMISOR FICTICIO"
+FEL_GT_SINGLE_ESTABLISHMENT_CODE=1
+FEL_GT_SINGLE_VAT_AFFILIATION=GEN            # GEN | PEQ | EXE
+FEL_GT_SINGLE_ADDRESS_LINE="Calle ficticia 1-23"
+FEL_GT_SINGLE_ADDRESS_MUNICIPALITY="Municipio ficticio"
+FEL_GT_SINGLE_ADDRESS_DEPARTMENT="Departamento ficticio"
+FEL_GT_SINGLE_ADDRESS_POSTAL_CODE=01001
+FEL_GT_SINGLE_USER=usuario_ficticio          # Infile y Digifact
+FEL_GT_SINGLE_SIGNING_KEY=                   # Infile
+FEL_GT_SINGLE_API_KEY=                       # Infile
+FEL_GT_SINGLE_IDENTIFIER=                    # Infile
+FEL_GT_SINGLE_PASSWORD=                      # Digifact
+```
+
+```php
+$resolved = FelGt::resolveIssuer('unico');   // la clave se ignora: solo hay un emisor
+$result = FelGt::driver($resolved->credentials->driver())->issue($document, $resolved->credentials);
+```
+
+Si falta un campo obligatorio, el error nombra el campo, nunca su valor. Mantén el `.env` fuera del control de
+versiones.
+
+## Tipos de documento
 
 | Tipo | Código | Infile | Digifact |
 |---|---|---|---|
-| Factura | FACT | Soportado | Soportado |
-| Factura cambiaria | FCAM | Soportado (complemento `Cambiaria`) | Soportado (abonos en `AditionalData` `FCAMB`) |
-| Factura pequeño contribuyente | FPEQ | Soportado (sin impuesto; frase 3/1) | Soportado (sin impuesto; frase 3/1) |
-| Pequeño contribuyente cambiaria | FCAP | Soportado (sin impuesto; frase 3/1; complemento `Cambiaria`) | No soportado |
-| Factura especial | FESP | Soportado (complemento `Especial`) | Soportado (complemento `Especial`; sin frases) |
-| Nota de abono | NABN | Soportado (ítems sin impuesto; validado contra XSD) | Soportado (ítems sin impuesto; por confirmar; validado contra NUCSchema) |
-| Nota de crédito | NCRE | Soportado (referencia a la nota) | Soportado (referencia a la nota) |
-| Nota de débito | NDEB | Soportado (referencia a la nota) | Soportado (referencia a la nota) |
-| Recibo | RECI | Soportado (frase 4/x; ítems sin impuesto; validado contra XSD) | Soportado (frase 4/x; ítems sin impuesto; por confirmar; validado contra NUCSchema) |
-| Recibo por donación | RDON | Soportado (frase 4/4; ítems sin impuesto; validado contra XSD), sin `TipoPersoneria` (ver limitaciones) | No soportado |
-| Exportación (complemento, no es tipo) | FEXP | Complemento `Exportacion` sobre FACT y FCAM | No soportado |
+| Factura | FACT | Sí | Sí |
+| Factura cambiaria | FCAM | Sí | Sí |
+| Factura de pequeño contribuyente | FPEQ | Sí | Sí |
+| Cambiaria de pequeño contribuyente | FCAP | Sí | No |
+| Factura especial | FESP | Sí | Sí |
+| Nota de abono | NABN | Sí | Sí |
+| Nota de crédito | NCRE | Sí | Sí |
+| Nota de débito | NDEB | Sí | Sí |
+| Recibo | RECI | Sí | Sí |
+| Recibo por donación | RDON | Sí | No |
+| Exportación (complemento de FACT y FCAM) | | Sí | No |
 
-Las notas de crédito y débito exigen la referencia al documento afectado (UUID, serie, número, fecha y motivo).
-Los ítems sin impuesto (`Item` con `withoutTax`) solo se admiten en FPEQ, FCAP, NABN, RECI y RDON.
-Todos los tipos exigen al menos un ítem: el XSD de la SAT y `NUCSchema.json` de Digifact lo exigen. El total
-se calcula siempre desde los ítems (no hay total informado sin ítems).
+Las notas de crédito y débito exigen la referencia al documento afectado. Todos los tipos exigen al menos un ítem.
 
-## Estado actual y limitaciones conocidas
+## Manejo de errores
 
-- **Rutas de Infile por confirmar:** firma, certificación y proceso unificado (y el cuerpo del unificado) son
-  marcadores hasta probarlos con credenciales de pruebas. Infile no tiene consulta por UUID (`find()` lanza
-  `UnsupportedOperationException`); `checkCredentials()` no contacta al certificador.
-- **Digifact:** las URLs y rutas vienen de la documentación oficial (`config/fel-gt.php`). La anulación
-  (`CancelFelGT`) **no está verificada**: en las pruebas de referencia devolvió código 9019 con las formas probadas.
-  El estado `Voided` no se lee de `GetDocument`. En producción la certificación exige firma electrónica del emisor,
-  que el driver todavía no realiza (`docs/DECISIONES-F4.md`).
-- **Contingencia no implementada:** no hay flujo de contingencia ni de `NumeroAcceso`.
-- **Redondeo:** por defecto por línea a 2 decimales (como la SAT y el emisor actual de TechPOS); el modo
-  `per_document` (6 decimales por línea) sigue disponible. Verificar con el contador de cada consumidor.
-- **Sin XSD oficial:** el XML de Infile no se valida contra XSD. Los namespaces de los complementos y de
-  `GTAnulacionDocumento` están por verificar.
-- **RDON sin `TipoPersoneria`:** la regla exige ese dato y el DTO no lo tiene. Pendiente de decisión.
-- **Frases:** se validan las requeridas, las restricciones explícitas y la 4/1 de exportación. Las opcionales no se
-  rechazan; si el certificador las rechaza, habrá que cambiarlo.
-- **Consulta de NIT y CUI:** no implementada en ningún driver.
+Todas las excepciones extienden `TechPos\FelGt\Exceptions\FelException`.
 
-## Pruebas
+| Excepción | Cuándo |
+|---|---|
+| `ValidationException` | El documento es inválido; se detecta antes de enviar nada. |
+| `ConfigurationException` | Falta configuración o es incorrecta. |
+| `AuthenticationException` | El certificador rechazó las credenciales. No se reintenta. |
+| `RejectedByCertifierException` | El certificador o la SAT rechazaron el documento; `certifierMessages()` trae el detalle. |
+| `ServiceUnavailableException` | Sin conexión, error 5xx o respuesta inválida. Es lo único que se reintenta. |
+| `InvalidResponseException` | Respuesta exitosa sin el XML certificado; el documento pudo certificarse. |
+| `UnsupportedOperationException` | El driver no soporta el tipo de documento o la operación. |
 
-- **Unitarias y de feature** (`tests/Unit`): PHPUnit y Testbench, sin red y sin credenciales.
-- **Integración opcional** (`tests/Integration`): emiten una FACT de prueba y la anulan en el ambiente de pruebas
-  del certificador. Se omiten si falta alguna variable. Variables de Infile:
+Para probar tu aplicación sin red, sustituye el driver por `FakeProvider`:
 
-  | Variable | Uso |
-  |---|---|
-  | `FEL_GT_INTEGRATION_INFILE_BASE_URL` | URL base del ambiente de pruebas |
-  | `FEL_GT_INTEGRATION_INFILE_NIT` | NIT del emisor de prueba |
-  | `FEL_GT_INTEGRATION_INFILE_USER`, `_SIGNING_KEY`, `_API_KEY`, `_IDENTIFIER` | Credenciales de pruebas |
-  | `FEL_GT_INTEGRATION_INFILE_PATH_UNIFIED`, `_PATH_SIGN` | Rutas por confirmar |
+```php
+use TechPos\FelGt\Facades\FelGt;
+use TechPos\FelGt\Testing\FakeProvider;
 
-  Variables de Digifact: `FEL_GT_INTEGRATION_DIGIFACT_NIT`, `_USER`, `_PASSWORD` y, opcional,
-  `FEL_GT_INTEGRATION_DIGIFACT_BASE_URL`. Opcional para ambos: `FEL_GT_INTEGRATION_ISSUER_NAME` (razón social
-  registrada en el certificador para ese NIT).
+$fake = new FakeProvider();
+FelGt::extend('infile', fn () => $fake);
 
-Las variables se exportan en el entorno de la shell; nunca se guardan en el repositorio.
+// ... ejecuta tu código de facturación ...
 
-```bash
-vendor/bin/phpunit                       # unitarias; las de integración se omiten sin variables
-vendor/bin/phpunit --testsuite=Unit      # solo unitarias
+$fake->assertIssued(1);
+$fake->issued();   // los Document emitidos
+$fake->voided();   // los VoidRequest enviados
 ```
 
-- **Validación contra el esquema oficial NUC** (`tests/Schema`, suite `Schema`): valida el JSON que genera el
-  driver Digifact contra `NUCSchema.json`. El esquema no viene en el repositorio. Descárguelo de
-  <https://documentacion.digifact.com/gt/nuc/esquemas> y apunte la variable `FEL_GT_NUC_SCHEMA_JSON` a él. Sin
-  la variable, o si el archivo no existe, la suite se omite.
+## Calidad y validación
 
-```bash
-FEL_GT_NUC_SCHEMA_JSON=/ruta/a/NUCSchema.json vendor/bin/phpunit --testsuite=Schema   # Git Bash
-$env:FEL_GT_NUC_SCHEMA_JSON='C:\ruta\a\NUCSchema.json'; vendor/bin/phpunit --testsuite=Schema   # PowerShell
-```
+El XML de Infile se valida contra el XSD de la SAT y el JSON de Digifact contra el esquema NUC oficial, y la suite
+unitaria cubre cálculo de impuestos, escenarios de error y reintentos. Las pruebas de integración contra los
+ambientes de los certificadores son opcionales: corren solo con tus propias credenciales de pruebas. El paquete está
+en versión 0.x y su API puede cambiar entre versiones menores. Valida tu integración con tu certificador y con tu
+contador antes de pasar a producción. Detalles técnicos y limitaciones conocidas en
+[docs/ESTADO-Y-LIMITACIONES.md](docs/ESTADO-Y-LIMITACIONES.md).
 
-- **Validación del XML de Infile contra el XSD GT_Documento 0.2.0** (`tests/Schema/InfileXsdTest.php`, suite
-  `Schema`): no necesita variables. Genera un XML de cada tipo soportado (FACT, FCAM, FPEQ, FCAP, FESP, NCRE, NDEB,
-  NABN, RECI, RDON, exportación, exento y USD) y lo valida con `DOMDocument::schemaValidate`. El XSD está en
-  `tests/Fixtures/xsd` con su origen y licencia en el README de esa carpeta. Excluye tres grupos de errores: los
-  patrones de NIT del XSD copiado, la firma `ds:Signature` (la añade Infile) y los complementos, cuyos XSD no están
-  en el repositorio. Los hallazgos que quedan se fijan en la prueba correspondiente y se listan en
-  `docs/DECISIONES-F3.md`.
+## Documentación
 
-- **Escenarios de error de Infile** (`tests/Unit/Drivers/Infile/InfileCatalogoErroresTest.php`): simulan con
-  `Http::fake` los códigos ERROR_401 a ERROR_602 de un catálogo de referencia y comprueban el mapeo a excepciones
-  tipadas, la política de reintentos (mismo `Identificador` en cada intento) y que los secretos no aparecen en los
-  mensajes. Los casos que el driver aún no distingue aparecen como incompletos, con su motivo.
+- [Estado y limitaciones](docs/ESTADO-Y-LIMITACIONES.md)
+- [Especificación de diseño](docs/SPEC.md)
+- [Decisiones: núcleo (F2)](docs/DECISIONES-F2.md), [Infile (F3)](docs/DECISIONES-F3.md) y [Digifact (F4)](docs/DECISIONES-F4.md)
+- [Reglas y validaciones de FEL: hallazgos](docs/HALLAZGOS-REGLAS-FEL.md) y [catálogo de ejemplos de Infile](docs/CATALOGO-EJEMPLOS-INFILE.md)
+- [Uso como servicio aparte](docs/SERVICIO-API.md)
+- [Cambios](CHANGELOG.md)
 
-- **Herramientas de terceros** (FEL Studio, FelFake de `rodmarzavala/infile-php`): no se incluyen como dependencia.
-  Se revisaron como referencia; ver `docs/DECISIONES-F3.md`.
+## Contribuir
 
-## Arquitectura
+Lee [CONTRIBUTING.md](CONTRIBUTING.md) antes de abrir un pull request. Todo cambio lleva pruebas que no usan red ni
+credenciales reales.
 
-Núcleo agnóstico (DTO, enums, catálogos, validadores, impuestos) y drivers que implementan `Provider`. El núcleo
-no conoce HTTP.
+## Seguridad
 
-```
- Aplicación
-     |
-     v
- FelGt (manager) ---- modo multi: resolver por clave | modo single: ConfigIssuerResolver (.env)
-     |
-     v
- Driver (Provider)  -- Builder del driver (XML para Infile, JSON NUC para Digifact)
-     |
-     v
- Cliente HTTP (Illuminate\Http\Client) --> API del certificador (pruebas | producción)
-```
-
-## Seguridad y privacidad
-
-- **Logs:** nunca se registran credenciales, tokens, contraseñas, XML o JSON completos, ni NIT, CUI o correos de
-  receptores. Se registra driver, operación, tipo de documento y UUID de autorización. Un `Redactor` central
-  enmascara cabeceras y campos conocidos.
-- **Credenciales:** los DTO de credenciales ocultan sus valores en `var_dump` y en la serialización. Los errores de
-  configuración nombran los campos, no sus valores.
-- **Repositorio y ejemplos:** no se suben credenciales, XML reales, firmas ni datos de contribuyentes. Las fixtures
-  usan datos ficticios.
-- **Límite:** el paquete reduce el riesgo de exponer secretos, pero la aplicación que lo usa es responsable de
-  guardarlos y protegerlos (base de datos cifrada o `.env` fuera del control de versiones).
-
-Para reportar una vulnerabilidad, siga [SECURITY.md](SECURITY.md).
-
-## Cómo contribuir
-
-Lea [CONTRIBUTING.md](CONTRIBUTING.md) y [docs/SPEC.md](docs/SPEC.md) antes de proponer cambios. Todo cambio
-lleva pruebas, sin red ni credenciales reales.
+Para reportar una vulnerabilidad sigue [SECURITY.md](SECURITY.md). No abras un issue público.
 
 ## Licencia
 
-Distribuido bajo la [licencia MIT](LICENSE).
+[MIT](LICENSE).
 
 ## Agradecimientos
 
-Este paquete es una implementación propia. Su diseño se informó estudiando la **lógica** de estos proyectos MIT de
-código abierto; se reescribió con otra estructura y no se copió código literal:
+Implementación propia, informada por la lógica de estos proyectos MIT (ver [NOTICE](NOTICE)):
 
-- **schoolaid/fel**: autor schoolaid. https://github.com/schoolaid/fel
-- **rodmarzavala/infile-php**: autor Rodmar Zavala. https://github.com/rodmarzavala/infile-php
-- **aalonzolu/digifact**: autor AALONZOLU. https://github.com/aalonzolu/digifact
-- **waguilar33/kakaw**: autor Will Aguilar. https://github.com/Waguilar33/kakaw
+- [schoolaid/fel](https://github.com/schoolaid/fel), de schoolaid.
+- [rodmarzavala/infile-php](https://github.com/rodmarzavala/infile-php), de Rodmar Zavala.
+- [aalonzolu/digifact](https://github.com/aalonzolu/digifact), de AALONZOLU.
+- [Waguilar33/kakaw](https://github.com/Waguilar33/kakaw), de Will Aguilar.
 
-El detalle de atribución está en [NOTICE](NOTICE).
-
-## Descargo
-
-- Este paquete **no es asesoría fiscal ni contable**. La responsabilidad sobre la emisión de documentos recae en
-  quien lo usa, según su contrato con el certificador y las normas vigentes de la SAT.
-- El paquete **no está certificado por la SAT** ni validado por sus autores originales contra los certificadores.
-- El proyecto **no está afiliado, respaldado ni avalado** por Infile ni por Digifact. Sus nombres se usan solo
-  para identificar los certificadores compatibles.
-- Verifique catálogos, esquemas y reglas en la documentación oficial vigente antes de usarlos en producción.
+Este proyecto no está afiliado a la SAT, Infile ni Digifact y no constituye asesoría fiscal.

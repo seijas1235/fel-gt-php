@@ -148,3 +148,70 @@ movió a `src/Catalogs/`. El punto «FPEQ y FCAP» de «No cubierto» queda supe
 11. FPEQ y FCAP: si se emiten sin IVA, cómo modelarlo sin tocar `Item` (decisión del orquestador).
 12. Frases opcionales y matriz «0»: si la SAT rechaza frases no requeridas (R 2.6.6, SAT).
 13. Exportación: obligatoriedad de cada campo del complemento y si el receptor CF es obligatorio (SAT).
+
+## Revisión de rodmarzavala/infile-php (FEL Studio, FelFake y catálogo de errores)
+
+Copia local: `C:\Users\Public\fel-analisis\rodmarzavala-infile-php` (MIT, Copyright (c) 2024 Rodmar Zavala). No se
+agrega como dependencia ni se sustituye nada de lo desarrollado; sólo se toman escenarios y referencias.
+
+### Qué hay en el repositorio
+
+- **FEL Studio** (`packages/laravel/src/Studio`, `packages/symfony/src/Studio`, interfaz en `packages/studio-ui`):
+  panel local con Builder, Timeline e Interceptor. Su «validar» (`Studio/Http/Controllers/Api/BuilderController.php`,
+  método `validate`) sólo llama a `Invoice::validate()` (receptor e ítems presentes) y genera el XML sin firmar. El
+  propio código tiene un `TODO` para la validación XSD. Sólo soporta FACT. **No valida XML contra XSD.**
+- **FelFake** (`packages/laravel/src/Testing/FelFake.php`, copia en `packages/symfony`): doble a nivel del SDK, no a
+  nivel HTTP. Simula éxito, fallo siempre, fallo N veces (`failTimes`), contingencia CAFE y anulaciones. El error que
+  lanza es `FAKE_ERROR`; no reproduce respuestas de Infile ni sus códigos.
+- **Catálogo de errores** (`spec/errors.json`): ERROR_401, 403, 429, 471, 472, 501, 502, 503, 601 y 602, con una
+  resolución para cada uno. Es un catálogo del autor, no un documento oficial de Infile.
+- **Validadores locales** (`packages/core/src/Dte/*.php`): sólo estructura. Exigen receptor y al menos un ítem en FACT
+  y FPEQ; `sourceInvoice` emitido y motivo en NCRE y NDEB. No validan NIT, frases, impuestos ni totales.
+- **XSD**: `spec/xsd/` sólo contiene un `.gitkeep`. El paquete no incluye ningún esquema.
+
+### XSD y validación del XML (suite `Schema`, `tests/Schema/InfileXsdTest.php`)
+
+Esquema usado: `GT_Documento-0.2.0.xsd` más `xmldsig-core-schema.xsd`, copiados de `schoolaid/fel` (ver
+`tests/Fixtures/xsd/README.md` y `NOTICE`). Origen y versión sin cotejar con la SAT.
+
+| Tipo | Resultado |
+|---|---|
+| FACT, FCAM, FPEQ, FCAP, FESP, NCRE, NDEB, exportación, exento | Valida (tras excluir los hallazgos de la lista de abajo) |
+| NABN, RECI, RDON sin ítems | Falla sólo por `Items` faltante; la prueba fija ese único error |
+| USD con IVA | Valida |
+| USD con «BEBIDAS NO ALCOHOLICAS» | Falla: el enumerado `NombreCorto` del XSD no la incluye; la prueba fija el hallazgo |
+
+Cambio en el driver a partir de esta validación: `XmlBuilder` rechaza `TipoEspecial` fuera de `CUI` y `EXT`, que es el
+enumerado del XSD. La prueba de FESP usaba `TIPO-FICTICIO`; se cambió a `CUI` y se añadió una prueba negativa en
+`XmlBuilderTest`.
+
+### Escenarios de error (`tests/Unit/Drivers/Infile/InfileCatalogoErroresTest.php`)
+
+Cubiertos: ERROR_401 y 403 (autenticación, sin reintento), ERROR_601 (falla dos veces y luego éxito, con el mismo
+`Identificador`), ERROR_602 (falla definitiva tras agotar reintentos, sin secretos en el mensaje), ERROR_501 y 502
+(rechazo con mensajes del certificador, enmascaramiento del secreto en el eco), ERROR_471 y 472 (rechazo sin
+reintento). Pendientes, marcados como incompletos: ERROR_429, ERROR_503 duplicado y código en cuerpo con HTTP 200.
+
+### Reglas que el driver todavía no cubre (priorizadas, sin decidir)
+
+1. **`CodigoPostal` es `xs:integer` en el XSD**, pero el driver emite `<dte:CodigoPostal></dte:CodigoPostal>` vacío
+   cuando el receptor (o el emisor) no trae código postal. Corregirlo exige decidir si el código postal pasa a ser
+   obligatorio en `Address` (cambia fixtures y pruebas existentes) o si el elemento se omite (el XSD lo exige).
+2. **`Items` es obligatorio en el XSD**, pero el driver omite `Items` en NABN, RECI y RDON sin detalle (prueba fijada).
+   Decidir con SAT o Infile si estos documentos llevan un ítem resumen.
+3. **Códigos del catálogo sin mapeo**: ERROR_429 debería ser `DailyLimitExceededException` (hoy es rechazo genérico);
+   ERROR_503 ante duplicado debería devolver el UUID original (hoy es rechazo); un código en el cuerpo con HTTP 200 no
+   se lee (el driver sólo mira HTTP y `resultado`). Requiere confirmar el contrato real de Infile.
+4. **NC y ND**: el HALLAZGOS de la sección 7 pide origen FACT o FCAM, NIT y receptor iguales, y plazo de dos meses.
+   `ReferenceNote` no lleva el tipo de origen, así que no se puede validar localmente sin cambiar el DTO.
+5. **Patrones de NIT en el XSD copiado**: `NITEmisor` e `IDReceptor` llevan `$` y `^` como literales y rechazan
+   cualquier NIT. Cotejar con la versión oficial; mientras tanto la prueba excluye sólo esos dos errores.
+6. **Unidad gravable «BEBIDAS NO ALCOHOLICAS»**: el driver la emite, el XSD 0.2.0 copiado no. Confirmar la versión
+   vigente del XSD y del catálogo de unidades gravables.
+7. **Complementos** (`cfe`, `cfc`, `cex`, `cno`): sus XSD no están en el repositorio; no se validan.
+8. **Firma `ds:Signature`**: obligatoria en el XSD (`FirmaEmisor`). El driver valida el XML sin firmar y Infile firma;
+   la prueba inserta una firma ficticia mínima sólo para validar la estructura.
+
+Validadores de `rodmarzavala/infile-php` frente a los nuestros: no hay reglas suyas que nos falten. Las que tienen
+(receptor requerido, ítems no vacíos, origen emitido, motivo) ya están en `XmlBuilder`, `Receiver`, `Item` y
+`ReferenceNote`. El descuento mayor que el precio ya lo rechaza `TaxCalculator`. No se añadieron reglas nuevas.

@@ -265,6 +265,22 @@ FEL_GT_NUC_SCHEMA_JSON=/ruta/a/NUCSchema.json vendor/bin/phpunit --testsuite=Sch
 $env:FEL_GT_NUC_SCHEMA_JSON='C:\ruta\a\NUCSchema.json'; vendor/bin/phpunit --testsuite=Schema   # PowerShell
 ```
 
+- **Validación del XML de Infile contra el XSD GT_Documento 0.2.0** (`tests/Schema/InfileXsdTest.php`, suite
+  `Schema`): no necesita variables. Genera un XML de cada tipo soportado (FACT, FCAM, FPEQ, FCAP, FESP, NCRE, NDEB,
+  NABN, RECI, RDON, exportación, exento y USD) y lo valida con `DOMDocument::schemaValidate`. El XSD está en
+  `tests/Fixtures/xsd` con su origen y licencia en el README de esa carpeta. Excluye tres grupos de errores: los
+  patrones de NIT del XSD copiado, la firma `ds:Signature` (la añade Infile) y los complementos, cuyos XSD no están
+  en el repositorio. Los hallazgos que quedan se fijan en la prueba correspondiente y se listan en
+  `docs/DECISIONES-F3.md`.
+
+- **Escenarios de error de Infile** (`tests/Unit/Drivers/Infile/InfileCatalogoErroresTest.php`): simulan con
+  `Http::fake` los códigos ERROR_401 a ERROR_602 de un catálogo de referencia y comprueban el mapeo a excepciones
+  tipadas, la política de reintentos (mismo `Identificador` en cada intento) y que los secretos no aparecen en los
+  mensajes. Los casos que el driver aún no distingue aparecen como incompletos, con su motivo.
+
+- **Herramientas de terceros** (FEL Studio, FelFake de `rodmarzavala/infile-php`): no se incluyen como dependencia.
+  Se revisaron como referencia; ver `docs/DECISIONES-F3.md`.
+
 ## Arquitectura
 
 Núcleo agnóstico (DTO, enums, catálogos, validadores, impuestos) y drivers que implementan `Provider`. El núcleo

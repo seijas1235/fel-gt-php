@@ -1,0 +1,166 @@
+# Decisiones de la fase F4 (driver Digifact)
+
+Documento de trabajo de la fase F4 de `docs/SPEC.md`. Recoge lo que la spec, los hallazgos y los repos
+de referencia no fijan. Las marcadas «SAT/Digifact» solo se resuelven con la documentación oficial o
+el ambiente de pruebas de Digifact. Ningún endpoint ni campo se inventó: cada uno sale de
+`aalonzolu-digifact` (AL, `php/src/DigifactClient.php` y `DteBuilder.php`) o de `waguilar33-kakaw`
+(WK, `docs/digifact.md`, que indica qué verificó en pruebas el 2026-10-12).
+
+## Alcance del driver
+
+Tipos con soporte en `DigifactProvider::supports()`: **FACT, FCAM, FESP, NCRE, NDEB**, solo con IVA
+afecto (unidad gravable 1).
+
+| Tipo | Estado | Motivo |
+|---|---|---|
+| FACT | Soportado | JSON NUC; WK lo verificó en pruebas. |
+| FCAM | Soportado | Abonos del complemento `Cambiaria` → `AditionalData` `FCAMB` (AL). |
+| FESP | Soportado | Retenciones del complemento `Especial` → `FESP` (AL). Sin frases (ver abajo). |
+| NCRE / NDEB | Soportado | Complemento `COMPLEMENTO` con datos del origen (AL). |
+| NCRE total | Operación propia (`DigifactProvider::creditNoteTotal`) | `cert/ncredtotal`; WK lo verificó. Fuera del contrato `Provider`. |
+| FPEQ | **No cubierto** | Régimen simplificado sin IVA; `Item` exige impuesto. Depende de la Parte A (`docs/DECISIONES-F3.md`). |
+| FCAP | **No cubierto** | Digifact no lo soporta (AL §7.1: sin rama en el switch). |
+| NABN, RECI | **No cubierto** | Sin IVA; sin ítems requiere `Items` vacío, sin ejemplo NUC que lo confirme. Depende de la Parte A para ítems. |
+| RDON | **No cubierto** | Exige `TipoPersoneria` (R 2.5.9 #1) y el DTO no tiene ese dato. Decisión del orquestador. |
+| FEXP | No aplica | No es tipo de DTE; la exportación es FACT/FCAM con complemento (R p.81). |
+
+Complementos y elementos no soportados (`UnsupportedOperationException`, antes de cualquier HTTP):
+complemento `Exportacion`, adenda libre (`addenda`), impuestos distintos del IVA (IDP, timbre, turismo,
+bebidas…), IVA exento (unidad gravable 2), frases con atributos (resolución 1/3), tipos de
+identificación distintos de NIT, CUI y CF.
+
+## Autenticación (por emisor)
+
+- Login: `POST login/get_token` con cuerpo `Username = GT.<NIT 12 dígitos>.<usuario>` y `Password`
+  (AL y WK coinciden).
+- Respuesta: `Token` y `expira_en` (`n/j/Y g:i:s A`, hora de Guatemala; WK). Sin `expira_en` el token se
+  supone válido 1 hora. Se guarda hasta 5 minutos antes del vencimiento.
+- Login rechazado: WK observó HTTP 200 sin token y con `response` («Credenciales incorrectas»); el
+  driver lanza `AuthenticationException` con ese texto. HTTP 401 también.
+- Cabecera `Authorization` con el token **crudo, sin «Bearer»** (AL y WK).
+- Caché: clave `fel-gt:digifact:token:<sha256(ambiente|NIT|usuario)>`. Nunca hay token global. Con
+  `fel-gt.token_cache_store` se usa el `Cache` de Laravel; sin él, memoria del proceso (`TokenStore`).
+- Un 401 en una llamada autenticada renueva el token **una vez** y repite la llamada; si vuelve a
+  fallar, `AuthenticationException`.
+- `checkCredentials()` hace login (con caché) y devuelve `true`. Sí contacta al certificador, a
+  diferencia de Infile.
+
+## Operaciones y rutas
+
+| Operación | Ruta | Estado en la fuente |
+|---|---|---|
+| Login | `POST /login/get_token` | Verificada en pruebas (WK). |
+| Certificar | `POST /v2/transform/nuc_json` con `TAXID` (12 dígitos), `FORMAT=XML`, `USERNAME` (usuario plano) | Verificada en pruebas (WK). |
+| Anular | `POST /CancelFelGT` | **No verificada**: WK recibió código 9019 en pruebas con todas las formas probadas. |
+| Consultar | `GET /GetDocument` con `AUTHNUMBER`, `TAXID`, `FORMAT=XML`, `Username` completo | Verificada en pruebas (WK). |
+| NCRE total | `POST /cert/ncredtotal` | Verificada en pruebas (WK). |
+
+Las rutas están en `config/fel-gt.php` (`drivers.digifact.paths`) y todas se marcan «por-confirmar».
+Las URLs base de pruebas y producción que publican AL y WK **no** se copian al config: el config lleva
+`.invalid` según la spec.
+
+## Respuestas y errores
+
+- Éxito de certificación: `code = 1`, `authNumber` (UUID), `batch` (serie), `serial` (número),
+  `enrolledTimeStamp` y `responseData1` (XML en base64). Sin `authNumber` o sin `responseData1` se trata
+  como rechazo (WK).
+- Rechazo: cualquier `code` distinto de 1 → `RejectedByCertifierException` con `description`, pasado
+  por `Redactor`. WK señala que el certificador usa `code`, no HTTP, para los rechazos.
+- Referencia duplicada: `code 9022`, `codeError` con `BUS-003` o mensaje «ENVIADA A CERTIFICAR» (AL)
+  → `DuplicateReferenceException`: la referencia ya fue enviada. El driver no la reintenta. Consultar
+  el documento por referencia (`SHARED_GETDTEINFO_BY_INTERNALID`, AL) queda **fuera de F4**.
+- Anulación: éxito `Codigo = 1` (WK).
+- Consulta: `RESPONSE[0].ResponseData1` (base64). Si falta, `DocumentStatus` con `NotFound`. El estado
+  `Voided` no se puede leer de `GetDocument`; queda para una consulta de `SHARED_GETDTEINFO` (WK lo
+  muestra con `ESTATUS`, pero sin verificar en el ambiente de pruebas de anulación).
+- Claves de respuesta sin distinguir mayúsculas (WK: el portal y producción no coinciden).
+- HTTP 5xx, conexión y respuesta no JSON → `ServiceUnavailableException`. 401/403 → `AuthenticationException`.
+  4xx con cuerpo no JSON → `RejectedByCertifierException`.
+
+## Reintentos e idempotencia
+
+- Reintento solo ante error de conexión o 5xx, hasta `retries` veces, **con el mismo cuerpo**. La
+  referencia interna va en la adenda con `VALIDAR_REFERENCIA_INTERNA = VALIDAR`, de modo que un segundo
+  envío con la misma referencia lo rechaza el certificador (`DuplicateReferenceException`) en vez de
+  duplicar el DTE. WK usa `NO_VALIDAR` con GUID nuevo; AL usa `VALIDAR` solo con opción. **Por
+  confirmar en pruebas**: que `VALIDAR` con la referencia del DTE se comporte así (SAT/Digifact).
+- 401 con token vencido: renovación del token, una vez, sin nuevo reintento de transporte.
+
+## Cuerpo NUC
+
+- Cabecera: `Version 1.00`, `CountryCode GT`, `Header` (`DocType`, `IssuedDateTime` con offset
+  `-06:00`, `Currency`).
+- `Seller`: `TaxID` (dígitos sin guion, sin relleno), `TaxIDAdditionalInfo` (`AfiliacionIVA`),
+  `Name`, `BranchInfo` (código y nombre de establecimiento, `AddressInfo`), `Contact` si hay correo,
+  `AdditionlInfo` con las frases (`TipoFrase`/`Escenario` por grupo). Nombres `AdditionlInfo`,
+  `AditionalInfo` y `AditionalData` se envían **literales**, como en AL y WK.
+- `Buyer`: `TaxID` (NIT en dígitos, `CF`, o CUI con `TaxIDType = CUI`), `Name`, `AddressInfo` si hay
+  dirección (WK: se acepta sin ella), `Contact` si hay correo.
+- `Items`: `Qty`, `Price` y `Discounts` a 6 decimales; `Taxes.Tax` con `Code 1`, `Description IVA`,
+  `TaxableAmount` y `Amount` de `TaxCalculator`; `Totals.TotalItem` = total de línea.
+- `Totals`: `TotalTaxes.TotalTax` (IVA) y `GrandTotal.InvoiceTotal`.
+- `AdditionalDocumentInfo.AdditionalInfo`: la adenda de referencia siempre, más `COMPLEMENTO`
+  (NCRE/NDEB origen, FCAM abonos `FCAMB`, FESP `FESP`).
+
+**Decisiones propias y dudas:**
+- `Type` de ítem: `Bien` / `Servicio` (AL usa `Servicio` por defecto). Por confirmar.
+- `Price` se envía tal cual viene del `Item`; si Digifact espera precio con o sin IVA depende de la
+  política de precio. Por confirmar.
+- `AddressInfo`: `City` y `District` = municipio, `State` = departamento. Por confirmar; AL usa
+  `01010` y «GUATEMALA» como valores fijos.
+- Mayor precisión: `TaxCalculator` redondea líneas a 6 decimales y totales a 2. WK envía 6 decimales y
+  la SAT mantiene 4 (WK). Sin cambio.
+- Los NIT del emisor y del receptor se envían sin guion. WK y AL no lo dejan claro. Por confirmar.
+
+## Anulación
+
+- Cuerpo: `TaxId` (dígitos del emisor), `Autorizacion`, `IdReceptor`, `FechaEmisionDocumentoAnular`
+  (`Y-m-d\TH:i:s`), `MotivoAnulacion`, `Username` (usuario plano). El portal documenta `Taxid` y WK
+  envía `TaxId` por lo que observó en producción: se usa `TaxId`. **Por confirmar** (SAT/Digifact).
+- Validación local antes de enviar: NIT del emisor válido, `IdReceptor` y fecha de emisión original
+  presentes (igual que Infile).
+- **Sin verificar**: la anulación falló con código 9019 en las pruebas de WK. Hasta confirmarla en el
+  ambiente de pruebas, el soporte de anulación es solo de código.
+- Digifact no exige firma local (la firma va en el NUC); no hay firma de anulación.
+
+## Frases
+
+- FACT y FCAM: se validan con `PhraseRules` del driver Infile (matriz R p.28). **Reutilización entre
+  drivers**: candidato a moverse a un espacio común del núcleo; se deja así para no ampliar el alcance.
+- FESP: **no se envían frases**; si el documento las trae, `ValidationException`. AL marca el error
+  «FRASES» para FESP con `TipoFrase`. Por confirmar.
+- NCRE/NDEB: sin frases obligatorias en R (duda 4 de `HALLAZGOS-REGLAS-FEL.md`); se validan con la
+  matriz, igual que Infile.
+
+## Logs
+
+- Solo metadatos: `driver`, `operation`, `http_status`, `attempts`, `duration_ms`, `document_type` y
+  `authorization_uuid`. Nunca credenciales, token, NIT, correo ni XML/JSON completos (prueba
+  `test_logs_contain_metadata_only_and_no_secrets`).
+- Sin `logging.channel` no se registra nada (como Infile).
+
+## Dudas que solo SAT o Digifact pueden resolver
+
+1. Ruta, cuerpo y respuesta reales de `CancelFelGT` (WK: código 9019 con todas las formas probadas).
+2. Clave del NIT en `CancelFelGT` (`Taxid` del portal o `TaxId` de producción) y si va con ceros.
+3. Si `VALIDAR_REFERENCIA_INTERNA = VALIDAR` rechaza duplicados (idempotencia real) o solo es un
+   flag de AL.
+4. `TipoPersoneria` para RDON: de dónde sale (datos del emisor o del documento).
+5. Si Digifact acepta NABN y RECI sin ítems, y el JSON NUC de FPEQ (AL advierte que su ejemplo trae
+   `DocType = FACT`).
+6. Tipo de ítem (`Bien`/`Servicio`), precio con o sin IVA y formato del NIT (con o sin guion) en
+   `Buyer` y `Seller`.
+7. Si la consulta por autorización debe ser `GetDocument` (usuario completo, según WK) o usar
+   `Username` plano (según AL).
+8. Cómo se representa el IVA exento (unidad gravable 2) y el complemento Exportación en NUC.
+9. Consulta de estado `Voided` (`SHARED_GETDTEINFO`, `ESTATUS`) y de documento por referencia
+   (`SHARED_GETDTEINFO_BY_INTERNALID`, AL).
+10. Si `frases` en FESP las rechaza el certificador.
+
+## Pendientes fuera de F4
+
+- Parte A de F3 (ítems sin impuesto para FPEQ, FCAP, NABN, RECI, RDON): bloqueada por
+  `DtoValidationTest::test_item_rejects_invalid_quantities_prices_and_taxes`.
+- RDON: falta el dato de personería en el DTO.
+- Consulta de NIT y CUI (`lookupTaxId`, `lookupCui`): no implementada; `TaxpayerLookup` es opcional
+  por driver según la spec.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TechPos\FelGt\Drivers\Infile;
 
 use Closure;
+use TechPos\FelGt\Catalogs\PhraseRules;
 use TechPos\FelGt\Contracts\Credentials;
 use TechPos\FelGt\Contracts\Provider;
 use TechPos\FelGt\Data\Document;
@@ -33,14 +34,16 @@ use TechPos\FelGt\Tax\TaxCalculator;
 final class InfileProvider implements Provider
 {
     /**
-     * Tipos con soporte en F3. FPEQ y FCAP quedan fuera: el DTO `Item` exige un impuesto y el
-     * régimen simplificado no lleva IVA (docs/DECISIONES-F3.md).
+     * Tipos con soporte en Infile. Export no es un tipo de DTE: la exportación va como complemento
+     * sobre FACT y FCAM (docs/DECISIONES-F3.md).
      *
      * @var list<DocumentType>
      */
     private const SUPPORTED_TYPES = [
         DocumentType::Invoice,
         DocumentType::CambiariaInvoice,
+        DocumentType::SmallTaxpayerInvoice,
+        DocumentType::SmallTaxpayerCambiaria,
         DocumentType::SpecialInvoice,
         DocumentType::CreditAdvice,
         DocumentType::CreditNote,

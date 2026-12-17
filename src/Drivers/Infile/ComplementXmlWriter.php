@@ -63,7 +63,7 @@ final class ComplementXmlWriter
      */
     private const ALLOWED_BY_NAME = [
         self::NAME_EXPORT => ['FACT', 'FCAM'],
-        self::NAME_CAMBIARIA => ['FCAM'],
+        self::NAME_CAMBIARIA => ['FCAM', 'FCAP'],
         self::NAME_SPECIAL => ['FESP'],
     ];
 
@@ -108,8 +108,9 @@ final class ComplementXmlWriter
             $errors = array_merge($errors, $this->checkValues($complement));
         }
 
-        if ($document->type === DocumentType::CambiariaInvoice && !isset($seen[self::NAME_CAMBIARIA])) {
-            $errors[] = 'complemento Cambiaria: obligatorio en FCAM';
+        if (in_array($document->type, [DocumentType::CambiariaInvoice, DocumentType::SmallTaxpayerCambiaria], true)
+            && !isset($seen[self::NAME_CAMBIARIA])) {
+            $errors[] = "complemento Cambiaria: obligatorio en {$document->type->value}";
         }
 
         if ($document->type === DocumentType::SpecialInvoice && !isset($seen[self::NAME_SPECIAL])) {

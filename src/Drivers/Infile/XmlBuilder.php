@@ -6,6 +6,7 @@ namespace TechPos\FelGt\Drivers\Infile;
 
 use DOMDocument;
 use DOMElement;
+use TechPos\FelGt\Catalogs\PhraseRules;
 use TechPos\FelGt\Data\Address;
 use TechPos\FelGt\Data\Document;
 use TechPos\FelGt\Data\DocumentTotals;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TechPos\FelGt\Drivers\Digifact;
 
+use TechPos\FelGt\Catalogs\PhraseRules;
 use TechPos\FelGt\Data\Address;
 use TechPos\FelGt\Data\Complement;
 use TechPos\FelGt\Data\DigifactCredentials;
@@ -15,7 +16,6 @@ use TechPos\FelGt\Data\ReferenceNote;
 use TechPos\FelGt\Data\Receiver;
 use TechPos\FelGt\Data\TaxAmount;
 use TechPos\FelGt\Data\VoidRequest;
-use TechPos\FelGt\Drivers\Infile\PhraseRules;
 use TechPos\FelGt\Enums\DocumentType;
 use TechPos\FelGt\Enums\IdentificationType;
 use TechPos\FelGt\Enums\ItemType;
@@ -76,6 +76,7 @@ final class DigifactJsonBuilder
         }
 
         $totals = $this->calculator->calculateDocument($document);
+        $grandTotal = $document->items === [] ? (string) $document->grandTotal : $totals->grandTotal;
 
         return [
             'Version' => '1.00',
@@ -93,7 +94,7 @@ final class DigifactJsonBuilder
                 'TotalTaxes' => [
                     'TotalTax' => [['Description' => 'IVA', 'Amount' => $totals->taxTotals[TaxType::Iva->value] ?? '0.00']],
                 ],
-                'GrandTotal' => ['InvoiceTotal' => $totals->grandTotal],
+                'GrandTotal' => ['InvoiceTotal' => $grandTotal],
             ],
             'AdditionalDocumentInfo' => [
                 'AdditionalInfo' => $this->additionalInfo($document),
@@ -423,7 +424,7 @@ final class DigifactJsonBuilder
                 'Discounts' => Money::compare($discount, '0') > 0
                     ? ['Discount' => [['Amount' => $discount]]]
                     : null,
-                'Taxes' => [
+                'Taxes' => $line->taxes === [] ? null : [
                     'Tax' => array_map(
                         static fn (TaxAmount $tax): array => [
                             'Code' => '1',

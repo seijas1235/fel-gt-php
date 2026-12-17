@@ -6,6 +6,7 @@ namespace TechPos\FelGt\Drivers\Digifact;
 
 use Closure;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use TechPos\FelGt\Catalogs\PhraseRules;
 use TechPos\FelGt\Contracts\Credentials;
 use TechPos\FelGt\Contracts\Provider;
 use TechPos\FelGt\Data\DigifactCredentials;
@@ -15,7 +16,6 @@ use TechPos\FelGt\Data\IssueResult;
 use TechPos\FelGt\Data\ReferenceNote;
 use TechPos\FelGt\Data\VoidRequest;
 use TechPos\FelGt\Data\VoidResult;
-use TechPos\FelGt\Drivers\Infile\PhraseRules;
 use TechPos\FelGt\Enums\DocumentType;
 use TechPos\FelGt\Exceptions\ConfigurationException;
 use TechPos\FelGt\Exceptions\UnsupportedOperationException;
@@ -41,16 +41,20 @@ final class DigifactProvider implements Provider
     private const UUID_PATTERN = '/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/';
 
     /**
-     * Tipos con soporte en F4 (IVA afecto).
+     * Tipos con soporte en Digifact (IVA afecto, o sin impuesto en FPEQ, NABN y RECI).
+     * RDON queda fuera hasta tener el dato de personería (docs/DECISIONES-F4.md).
      *
      * @var list<DocumentType>
      */
     private const SUPPORTED_TYPES = [
         DocumentType::Invoice,
         DocumentType::CambiariaInvoice,
+        DocumentType::SmallTaxpayerInvoice,
         DocumentType::SpecialInvoice,
+        DocumentType::CreditAdvice,
         DocumentType::CreditNote,
         DocumentType::DebitNote,
+        DocumentType::Receipt,
     ];
 
     public function __construct(

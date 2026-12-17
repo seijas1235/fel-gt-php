@@ -22,6 +22,8 @@ use TechPos\FelGt\Drivers\Infile\XmlBuilder;
 use TechPos\FelGt\Enums\Currency;
 use TechPos\FelGt\Enums\DocumentType;
 use TechPos\FelGt\Enums\ItemType;
+use TechPos\FelGt\Enums\PricePolicy;
+use TechPos\FelGt\Enums\Rounding;
 use TechPos\FelGt\Enums\TaxType;
 use TechPos\FelGt\Enums\VatAffiliation;
 use TechPos\FelGt\Exceptions\ValidationException;
@@ -41,11 +43,11 @@ final class XmlBuilderTest extends TestCase
         $this->assertSame('7654321-8', InfileFixtures::value($xpath, '//dte:Receptor/@IDReceptor'));
         $this->assertSame('1', InfileFixtures::value($xpath, '//dte:Frase/@CodigoEscenario'));
         $this->assertSame('1', InfileFixtures::value($xpath, '//dte:Frase/@TipoFrase'));
-        $this->assertSame('224.000000', InfileFixtures::value($xpath, '//dte:Item/dte:Precio'));
-        $this->assertSame('200.000000', InfileFixtures::value($xpath, '//dte:Impuesto/dte:MontoGravable'));
+        $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:Item/dte:Precio'));
+        $this->assertSame('200.00', InfileFixtures::value($xpath, '//dte:Impuesto/dte:MontoGravable'));
         $this->assertSame('1', InfileFixtures::value($xpath, '//dte:Impuesto/dte:CodigoUnidadGravable'));
-        $this->assertSame('24.000000', InfileFixtures::value($xpath, '//dte:Impuesto/dte:MontoImpuesto'));
-        $this->assertSame('224.000000', InfileFixtures::value($xpath, '//dte:Item/dte:Total'));
+        $this->assertSame('24.00', InfileFixtures::value($xpath, '//dte:Impuesto/dte:MontoImpuesto'));
+        $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:Item/dte:Total'));
         $this->assertSame('IVA', InfileFixtures::value($xpath, '//dte:TotalImpuesto/@NombreCorto'));
         $this->assertSame('24.00', InfileFixtures::value($xpath, '//dte:TotalImpuesto/@TotalMontoImpuesto'));
         $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
@@ -60,8 +62,8 @@ final class XmlBuilderTest extends TestCase
         $xpath = InfileFixtures::xpath($this->build($document));
 
         $this->assertSame('2', InfileFixtures::value($xpath, '//dte:Impuesto/dte:CodigoUnidadGravable'));
-        $this->assertSame('224.000000', InfileFixtures::value($xpath, '//dte:Impuesto/dte:MontoGravable'));
-        $this->assertSame('0.000000', InfileFixtures::value($xpath, '//dte:Impuesto/dte:MontoImpuesto'));
+        $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:Impuesto/dte:MontoGravable'));
+        $this->assertSame('0.00', InfileFixtures::value($xpath, '//dte:Impuesto/dte:MontoImpuesto'));
         $this->assertSame('0.00', InfileFixtures::value($xpath, '//dte:TotalImpuesto/@TotalMontoImpuesto'));
         $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
     }
@@ -74,7 +76,7 @@ final class XmlBuilderTest extends TestCase
 
         $this->assertSame('USD', InfileFixtures::value($xpath, '//dte:DatosGenerales/@CodigoMoneda'));
         $this->assertSame('2', InfileFixtures::value($xpath, '//dte:Impuesto[dte:NombreCorto="BEBIDAS NO ALCOHOLICAS"]/dte:CantidadUnidadesGravables'));
-        $this->assertSame('1.000000', InfileFixtures::value($xpath, '//dte:Impuesto[dte:NombreCorto="BEBIDAS NO ALCOHOLICAS"]/dte:MontoImpuesto'));
+        $this->assertSame('1.00', InfileFixtures::value($xpath, '//dte:Impuesto[dte:NombreCorto="BEBIDAS NO ALCOHOLICAS"]/dte:MontoImpuesto'));
         $this->assertSame('2', InfileFixtures::value($xpath, 'count(//dte:Impuesto)'));
     }
 
@@ -426,7 +428,7 @@ final class XmlBuilderTest extends TestCase
         $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:Impuestos)'));
         $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:Impuesto)'));
         $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:TotalImpuesto)'));
-        $this->assertSame('224.000000', InfileFixtures::value($xpath, '//dte:Item/dte:Total'));
+        $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:Item/dte:Total'));
         $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
     }
 
@@ -540,12 +542,51 @@ final class XmlBuilderTest extends TestCase
         );
     }
 
-    private function build(Document $document): string
+    public function test_per_line_rounding_is_the_default_and_sums_rounded_lines(): void
+    {
+        $document = InfileFixtures::document([
+            'items' => array_fill(0, 2, InfileFixtures::item('1.00', null, '1')),
+        ]);
+        $xpath = InfileFixtures::xpath($this->build($document));
+
+        $this->assertSame('0.89', InfileFixtures::value($xpath, '(//dte:Impuesto/dte:MontoGravable)[1]'));
+        $this->assertSame('0.11', InfileFixtures::value($xpath, '(//dte:Impuesto/dte:MontoImpuesto)[1]'));
+        $this->assertSame('0.22', InfileFixtures::value($xpath, '//dte:TotalImpuesto/@TotalMontoImpuesto'));
+        $this->assertSame('2.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
+    }
+
+    public function test_per_document_rounding_keeps_six_decimals_per_line(): void
+    {
+        $document = InfileFixtures::document([
+            'items' => array_fill(0, 2, InfileFixtures::item('1.00', null, '1')),
+        ]);
+        $xpath = InfileFixtures::xpath($this->build($document, Rounding::PerDocument));
+
+        $this->assertSame('0.892857', InfileFixtures::value($xpath, '(//dte:Impuesto/dte:MontoGravable)[1]'));
+        $this->assertSame('0.107143', InfileFixtures::value($xpath, '(//dte:Impuesto/dte:MontoImpuesto)[1]'));
+        $this->assertSame('0.21', InfileFixtures::value($xpath, '//dte:TotalImpuesto/@TotalMontoImpuesto'));
+    }
+
+    public function test_vat_excluded_prices_add_the_tax_on_top_per_line(): void
+    {
+        $document = InfileFixtures::document([
+            'pricePolicy' => PricePolicy::VatExcluded,
+            'items' => [InfileFixtures::item('100.00', null, '1')],
+        ]);
+        $xpath = InfileFixtures::xpath($this->build($document));
+
+        $this->assertSame('100.00', InfileFixtures::value($xpath, '//dte:Impuesto/dte:MontoGravable'));
+        $this->assertSame('12.00', InfileFixtures::value($xpath, '//dte:Impuesto/dte:MontoImpuesto'));
+        $this->assertSame('112.00', InfileFixtures::value($xpath, '//dte:Item/dte:Total'));
+        $this->assertSame('112.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
+    }
+
+    private function build(Document $document, Rounding $rounding = Rounding::PerLine): string
     {
         $settings = InfileFixtures::settings();
         $builder = new XmlBuilder(
             $settings,
-            new TaxCalculator(),
+            new TaxCalculator($rounding),
             new PhraseRules(),
             new ComplementXmlWriter($settings->namespaces, $settings->dteNamespace),
         );

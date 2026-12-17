@@ -23,6 +23,7 @@ use TechPos\FelGt\Enums\Currency;
 use TechPos\FelGt\Enums\DocumentType;
 use TechPos\FelGt\Enums\IdentificationType;
 use TechPos\FelGt\Enums\ItemType;
+use TechPos\FelGt\Enums\PricePolicy;
 use TechPos\FelGt\Enums\TaxType;
 use TechPos\FelGt\Tax\TaxCalculator;
 use TechPos\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
@@ -206,6 +207,29 @@ final class InfileXsdTest extends TestCase
     {
         $this->assertValidAgainstXsd($this->build($this->documento([
             'items' => [InfileFixtures::item('112.00', [Tax::exempt(TaxType::Iva)])],
+        ])));
+    }
+
+    public function test_precios_sin_iva_incluido_validan_contra_xsd(): void
+    {
+        $this->assertValidAgainstXsd($this->build($this->documento([
+            'pricePolicy' => PricePolicy::VatExcluded,
+            'items' => [InfileFixtures::item('100.00', [Tax::ivaAfecto()]), InfileFixtures::item('0.33', [Tax::ivaAfecto()], '3')],
+        ])));
+    }
+
+    public function test_precios_sin_iva_con_item_exento_validan_contra_xsd(): void
+    {
+        $this->assertValidAgainstXsd($this->build($this->documento([
+            'pricePolicy' => PricePolicy::VatExcluded,
+            'items' => [InfileFixtures::item('100.00', [Tax::ivaAfecto()]), InfileFixtures::item('50.00', [Tax::exempt(TaxType::Iva)])],
+        ])));
+    }
+
+    public function test_varias_lineas_con_redondeo_por_linea_validan_contra_xsd(): void
+    {
+        $this->assertValidAgainstXsd($this->build($this->documento([
+            'items' => array_fill(0, 10, InfileFixtures::item('1.00', [Tax::ivaAfecto()], '1')),
         ])));
     }
 

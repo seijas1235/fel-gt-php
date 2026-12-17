@@ -249,7 +249,7 @@ final class DigifactProviderTest extends TestCase
 
         $this->assertSame('FPEQ', $body['Header']['DocType']);
         $this->assertNull($body['Items'][0]['Taxes']);
-        $this->assertSame('224.000000', $body['Items'][0]['Totals']['TotalItem']);
+        $this->assertSame('224.00', $body['Items'][0]['Totals']['TotalItem']);
         $this->assertSame('224.00', $body['Totals']['GrandTotal']['InvoiceTotal']);
         $this->assertContains(['Name' => 'TipoFrase', 'Data' => '1', 'Value' => '3'], $body['Seller']['AdditionlInfo']);
     }
@@ -295,7 +295,7 @@ final class DigifactProviderTest extends TestCase
 
         $this->assertSame('RECI', $body['Header']['DocType']);
         $this->assertNull($body['Items'][0]['Taxes']);
-        $this->assertSame('224.000000', $body['Items'][0]['Totals']['TotalItem']);
+        $this->assertSame('224.00', $body['Items'][0]['Totals']['TotalItem']);
         $this->assertContains(['Name' => 'TipoFrase', 'Data' => '1', 'Value' => '4'], $body['Seller']['AdditionlInfo']);
     }
 
@@ -449,6 +449,41 @@ final class DigifactProviderTest extends TestCase
                 && $data['MotivoAnulacion'] === 'Error ficticio'
                 && $data['Username'] === DigifactFixtures::USER;
         });
+    }
+
+    public function test_void_result_exposes_the_void_authorization_apart_from_the_original_uuid(): void
+    {
+        Http::fake([
+            DigifactFixtures::LOGIN => Http::response(DigifactFixtures::json('login-ok.json'), 200),
+            DigifactFixtures::VOID => Http::response(DigifactFixtures::json('anulacion-ok.json'), 200),
+        ]);
+
+        $result = $this->provider()->void($this->voidRequest(), DigifactFixtures::credentials());
+
+        $this->assertSame('00000000-0000-4000-8000-00000000d001', $result->voidUuid);
+    }
+
+    public function test_void_uuid_is_null_when_digifact_does_not_return_it(): void
+    {
+        Http::fake([
+            DigifactFixtures::LOGIN => Http::response(DigifactFixtures::json('login-ok.json'), 200),
+            DigifactFixtures::VOID => Http::response(['Codigo' => 1], 200),
+        ]);
+
+        $result = $this->provider()->void($this->voidRequest(), DigifactFixtures::credentials());
+
+        $this->assertTrue($result->confirmed);
+        $this->assertNull($result->voidUuid);
+    }
+
+    public function test_issue_exposes_the_decoded_certified_xml(): void
+    {
+        $this->fakeFlow();
+
+        $result = $this->provider()->issue(DigifactFixtures::document(), DigifactFixtures::credentials());
+
+        $this->assertNotNull($result->certifiedXml);
+        $this->assertStringStartsWith('<', (string) $result->certifiedXml);
     }
 
     public function test_void_rejection_maps_to_rejected_exception(): void

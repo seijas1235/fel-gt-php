@@ -18,6 +18,7 @@ use TechPos\FelGt\Drivers\Digifact\DigifactJsonBuilder;
 use TechPos\FelGt\Enums\DocumentType;
 use TechPos\FelGt\Enums\IdentificationType;
 use TechPos\FelGt\Enums\ItemType;
+use TechPos\FelGt\Enums\PricePolicy;
 use TechPos\FelGt\Tax\TaxCalculator;
 use TechPos\FelGt\Tests\Unit\Drivers\Digifact\DigifactFixtures;
 
@@ -80,6 +81,33 @@ final class DigifactNucSchemaTest extends TestCase
         ]);
 
         $this->assertValidAgainstSchema($this->builderOutput($document));
+    }
+
+    public function test_precios_sin_iva_incluido_validan(): void
+    {
+        $document = DigifactFixtures::document(DocumentType::Invoice, [
+            'pricePolicy' => PricePolicy::VatExcluded,
+            'items' => [
+                DigifactFixtures::item('Servicio ficticio A', '100.00'),
+                DigifactFixtures::item('Servicio ficticio B', '0.33'),
+            ],
+        ]);
+
+        $nuc = $this->builderOutput($document);
+
+        $this->assertValidAgainstSchema($nuc);
+        $this->assertSame('24.00', $nuc['Items'][0]['Taxes']['Tax'][0]['Amount']);
+        $this->assertSame('224.00', $nuc['Items'][0]['Totals']['TotalItem']);
+    }
+
+    public function test_diez_lineas_con_redondeo_por_linea_validan(): void
+    {
+        $items = array_fill(0, 10, DigifactFixtures::item('Servicio ficticio', '1.00'));
+        $nuc = $this->builderOutput(DigifactFixtures::document(DocumentType::Invoice, ['items' => $items]));
+
+        $this->assertValidAgainstSchema($nuc);
+        $this->assertSame('2.10', $nuc['Totals']['TotalTaxes']['TotalTax'][0]['Amount']);
+        $this->assertSame('20.00', $nuc['Totals']['GrandTotal']['InvoiceTotal']);
     }
 
     public function test_factura_con_varias_lineas_y_cui_valida(): void

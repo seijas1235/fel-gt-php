@@ -29,6 +29,26 @@ final class FelGtServiceProviderTest extends TestCase
         $this->assertSame('infile', $manager->defaultDriver());
     }
 
+    public function test_rounding_defaults_to_per_line_and_accepts_per_document(): void
+    {
+        $this->assertSame('per_line', $this->app['config']->get('fel-gt.rounding'));
+
+        $this->app['config']->set('fel-gt.rounding', 'per_document');
+        $this->app->forgetInstance(FelGtManager::class);
+
+        $this->assertInstanceOf(\TechPos\FelGt\Contracts\Provider::class, $this->app->make(FelGtManager::class)->driver('infile'));
+    }
+
+    public function test_invalid_rounding_is_a_configuration_error(): void
+    {
+        $this->app['config']->set('fel-gt.rounding', 'por_mitad');
+        $this->app->forgetInstance(FelGtManager::class);
+
+        $this->expectException(\TechPos\FelGt\Exceptions\ConfigurationException::class);
+
+        $this->app->make(FelGtManager::class)->driver('infile');
+    }
+
     public function test_configuration_holds_no_secret_values_by_default(): void
     {
         $config = $this->app['config']->get('fel-gt');

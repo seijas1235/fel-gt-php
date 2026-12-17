@@ -32,10 +32,11 @@ final class TokenStore
     /**
      * Clave de caché del emisor. Contiene solo un hash: nunca el NIT, el usuario ni la contraseña.
      */
-    public function keyFor(DigifactCredentials $credentials): string
+    public function keyFor(DigifactCredentials $credentials, string $baseUrl): string
     {
         return self::KEY_PREFIX . hash('sha256', implode('|', [
             $credentials->environment()->value,
+            $baseUrl,
             $credentials->taxId,
             $credentials->user,
         ]));

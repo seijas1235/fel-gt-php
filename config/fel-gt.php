@@ -3,14 +3,21 @@
 declare(strict_types=1);
 
 /*
- * Configuracion de techpos/fel-gt. No contiene secretos: las credenciales las entrega
- * la aplicacion por llamada o desde su resolver de emisores.
- * Las URLs son ficticias (.invalid) hasta confirmar los endpoints en F3 y F4.
+ * Configuracion de techpos/fel-gt. No contiene secretos ni datos de emisor.
+ *
+ * Las credenciales, la URL base y las rutas pueden llegar por llamada (Infile/DigifactCredentials
+ * con `baseUrl` y `paths`), por ejemplo leidas de la base de datos de la aplicacion. Lo que aqui
+ * aparece son valores por defecto. Las variables env() son opcionales: si no existen, se usan
+ * los valores de este archivo.
+ *
+ * Las URLs de Infile siguen siendo ficticias (.invalid) hasta confirmar sus endpoints en F3.
  */
 return [
 
+    // Opcional. Driver por defecto: infile | digifact.
     'default' => env('FEL_GT_DEFAULT_DRIVER', 'infile'),
 
+    // Opcional. Ambiente por defecto: pruebas | produccion.
     'environment' => env('FEL_GT_ENVIRONMENT', 'pruebas'),
 
     'drivers' => [
@@ -20,8 +27,8 @@ return [
                 'pruebas' => 'https://infile-pruebas.invalid',
                 'produccion' => 'https://infile-produccion.invalid',
             ],
-            // Rutas relativas a la URL base. Las marcadas «por confirmar» salen del manual de Infile
-            // y deben verificarse en F3 (docs/DECISIONES-F3.md); la de anulación viene del manual de consumo.
+            // Rutas relativas a la URL base. Las marcadas "por confirmar" salen del manual de Infile
+            // y deben verificarse en F3 (docs/DECISIONES-F3.md); la de anulacion viene del manual de consumo.
             'paths' => [
                 'unified' => '/por-confirmar/proceso-unificado',
                 'sign' => '/por-confirmar/firma',
@@ -48,30 +55,33 @@ return [
         ],
 
         'digifact' => [
-            // URLs ficticias: las reales están en los repos de referencia y se confirman en el ambiente de pruebas (docs/DECISIONES-F4.md).
+            // URLs publicadas en la documentacion oficial de Digifact (https://documentacion.digifact.com/gt/api).
+            // Son valores por defecto: cada llamada puede sustituirlas con DigifactCredentials::$baseUrl.
             'urls' => [
-                'pruebas' => 'https://digifact-pruebas.invalid',
-                'produccion' => 'https://digifact-produccion.invalid',
+                'pruebas' => 'https://testnucgt.digifact.com/api/',
+                'produccion' => 'https://nucgt.digifact.com/gt.com.apinuc/api/',
             ],
-            // Rutas relativas a la URL base. «por-confirmar» = solo en un repo de referencia o sin verificar en pruebas.
+            // Rutas relativas a la URL base (docs/DECISIONES-F4.md). Cada llamada puede sustituirlas con DigifactCredentials::$paths.
             'paths' => [
-                'login' => '/login/get_token',                 // por-confirmar: verificada en pruebas por kakaw
-                'certify' => '/v2/transform/nuc_json',         // por-confirmar: verificada en pruebas por kakaw
-                'void' => '/CancelFelGT',                      // por-confirmar: anulación no verificada en pruebas
-                'document' => '/GetDocument',                  // por-confirmar: verificada en pruebas por kakaw
-                'credit_note_total' => '/cert/ncredtotal',     // por-confirmar: verificada en pruebas por kakaw
+                'login' => '/login/get_token',              // POST, JSON {Username, Password}
+                'certify' => '/v2/transform/nuc_json',      // POST, JSON NUC (el XML usa v2/transform/nuc)
+                'void' => '/CancelFelGT',                   // POST (sin verificar en pruebas: ver DECISIONES-F4)
+                'document' => '/GetDocument',               // GET, consulta por AUTHNUMBER
+                'credit_note_total' => '/cert/ncredtotal',  // POST, nota de credito total
             ],
             'timeout' => 30,
             'retries' => 2,
             'retry_sleep_ms' => 500,
-            'cache_margin_seconds' => 300,   // la sesión en caché se renueva 5 minutos antes de vencer
+            'cache_margin_seconds' => 300,   // la sesion en cache se renueva 5 minutos antes de vencer
             'cache_default_seconds' => 3600, // vigencia supuesta si el login no trae `expira_en`
         ],
 
     ],
 
+    // Opcional. Almacen de cache de Laravel para los tokens de Digifact; sin valor, memoria del proceso.
     'token_cache_store' => env('FEL_GT_CACHE_STORE'),
 
+    // Opcional. Canal de log de Laravel; sin valor, no se registra nada.
     'logging' => [
         'channel' => env('FEL_GT_LOG_CHANNEL'),
         'detail' => false,

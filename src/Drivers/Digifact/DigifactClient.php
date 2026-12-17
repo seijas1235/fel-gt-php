@@ -37,7 +37,7 @@ final class DigifactClient
      */
     public function token(DigifactCredentials $credentials, bool $refresh = false): string
     {
-        $key = $this->tokens->keyFor($credentials);
+        $key = $this->tokens->keyFor($credentials, $this->baseUrl($credentials));
 
         if (!$refresh) {
             $cached = $this->tokens->get($key);
@@ -107,7 +107,12 @@ final class DigifactClient
 
     private function url(DigifactCredentials $credentials, string $operation): string
     {
-        return $this->settings->baseUrl($credentials->environment()) . $this->settings->path($operation);
+        return $this->baseUrl($credentials) . $this->settings->path($operation, $credentials->paths);
+    }
+
+    private function baseUrl(DigifactCredentials $credentials): string
+    {
+        return $this->settings->baseUrl($credentials->environment(), $credentials->baseUrl);
     }
 
     /**

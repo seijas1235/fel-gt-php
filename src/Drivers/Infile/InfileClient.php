@@ -42,7 +42,8 @@ final class InfileClient
     public function sign(string $xml, bool $isAnnulment, InfileCredentials $credentials): array
     {
         $operation = $isAnnulment ? 'firma_anulacion' : 'firma';
-        $url = $this->settings->baseUrl($credentials->environment()) . $this->settings->path('sign');
+        $url = $this->settings->baseUrl($credentials->environment(), $credentials->baseUrl)
+            . $this->settings->path('sign', $credentials->paths);
 
         $response = $this->send($operation, $url, [], [
             'llave' => $credentials->signingKey,
@@ -97,7 +98,8 @@ final class InfileClient
         string $copyEmail,
         InfileCredentials $credentials,
     ): array {
-        $url = $this->settings->baseUrl($credentials->environment()) . $this->settings->path($path);
+        $url = $this->settings->baseUrl($credentials->environment(), $credentials->baseUrl)
+            . $this->settings->path($path, $credentials->paths);
 
         $response = $this->send($operation, $url, [
             'Usuario' => $credentials->user,

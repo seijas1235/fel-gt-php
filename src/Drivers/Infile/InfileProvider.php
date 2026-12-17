@@ -132,7 +132,7 @@ final class InfileProvider implements Provider
     public function checkCredentials(Credentials $credentials): bool
     {
         $infile = $this->infileCredentials($credentials);
-        $this->settings->baseUrl($infile->environment());
+        $this->settings->baseUrl($infile->environment(), $infile->baseUrl);
 
         return true;
     }

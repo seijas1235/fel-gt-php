@@ -57,9 +57,12 @@ final readonly class DigifactSettings
         );
     }
 
-    public function baseUrl(Environment $environment): string
+    /**
+     * URL base: la del override de la llamada si viene; si no, la de la configuracion del ambiente.
+     */
+    public function baseUrl(Environment $environment, ?string $override = null): string
     {
-        $url = $this->urls[$environment->value] ?? '';
+        $url = $override !== null && $override !== '' ? $override : ($this->urls[$environment->value] ?? '');
 
         if ($url === '') {
             throw new ConfigurationException("digifact: no hay URL configurada para el ambiente «{$environment->value}».");
@@ -68,9 +71,18 @@ final readonly class DigifactSettings
         return rtrim($url, '/');
     }
 
-    public function path(string $operation): string
+    /**
+     * Ruta de la operacion: la del override de la llamada si viene; si no, la de la configuracion.
+     *
+     * @param array<string, string> $overrides
+     */
+    public function path(string $operation, array $overrides = []): string
     {
-        $path = $this->paths[$operation] ?? '';
+        $path = $overrides[$operation] ?? '';
+
+        if ($path === '') {
+            $path = $this->paths[$operation] ?? '';
+        }
 
         if ($path === '') {
             throw new ConfigurationException("digifact: no hay ruta configurada para «{$operation}».");

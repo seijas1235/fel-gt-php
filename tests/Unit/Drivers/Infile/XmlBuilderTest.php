@@ -111,7 +111,7 @@ final class XmlBuilderTest extends TestCase
             'RetencionISR' => '10.00',
             'RetencionIVA' => '5.00',
             'TotalMenosRetenciones' => '100.00',
-            'TipoEspecial' => 'TIPO-FICTICIO',
+            'TipoEspecial' => 'CUI',
         ]);
         $document = InfileFixtures::document([
             'type' => DocumentType::SpecialInvoice,
@@ -121,13 +121,27 @@ final class XmlBuilderTest extends TestCase
         $xpath = InfileFixtures::xpath($this->build($document));
 
         $this->assertSame('FESP', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
-        $this->assertSame('TIPO-FICTICIO', InfileFixtures::value($xpath, '//dte:Receptor/@TipoEspecial'));
+        $this->assertSame('CUI', InfileFixtures::value($xpath, '//dte:Receptor/@TipoEspecial'));
         $this->assertSame('10.00', InfileFixtures::value($xpath, '//cfe:RetencionISR'));
         $this->assertSame('100.00', InfileFixtures::value($xpath, '//cfe:TotalMenosRetenciones'));
 
         $this->assertValidationError(
             InfileFixtures::document(['type' => DocumentType::SpecialInvoice, 'phrases' => [], 'complements' => []]),
             'complemento Especial: obligatorio en FESP'
+        );
+    }
+
+    public function test_fesp_rejects_tipo_especial_outside_xsd_enumeration(): void
+    {
+        $especial = new Complement('Especial', ['TipoEspecial' => 'TIPO-FICTICIO']);
+
+        $this->assertValidationError(
+            InfileFixtures::document([
+                'type' => DocumentType::SpecialInvoice,
+                'phrases' => [],
+                'complements' => [$especial],
+            ]),
+            'no permitido; use CUI o EXT'
         );
     }
 

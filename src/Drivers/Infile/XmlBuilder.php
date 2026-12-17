@@ -30,6 +30,9 @@ final class XmlBuilder
 {
     private const DTE = 'dte';
 
+    /** Valores de TipoEspecial del receptor según el XSD GT_Documento 0.2.0. */
+    private const TIPOS_ESPECIALES = ['CUI', 'EXT'];
+
     public function __construct(
         private readonly InfileSettings $settings,
         private readonly TaxCalculator $calculator,
@@ -94,6 +97,12 @@ final class XmlBuilder
         if ($document->type === DocumentType::SpecialInvoice
             && ComplementXmlWriter::specialReceiverType($document) === null) {
             $errors[] = 'receptor.tipo_especial: obligatorio en FESP (complemento Especial, valor TipoEspecial)';
+        }
+
+        $specialType = ComplementXmlWriter::specialReceiverType($document);
+
+        if ($specialType !== null && !in_array($specialType, self::TIPOS_ESPECIALES, true)) {
+            $errors[] = "receptor.tipo_especial: «{$specialType}» no permitido; use CUI o EXT (enumeración del XSD GT_Documento 0.2.0)";
         }
 
         foreach ($document->addenda as $name => $value) {

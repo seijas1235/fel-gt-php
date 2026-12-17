@@ -33,20 +33,9 @@ enum DocumentType: string
     }
 
     /**
-     * Indica si el tipo puede emitirse sin ítems; en ese caso el total se informa en el documento.
-     * Los ejemplos oficiales de NABN, RECI y RDON no traen ítems (docs/CATALOGO-EJEMPLOS-INFILE.md, cap. 2).
-     */
-    public function allowsWithoutItems(): bool
-    {
-        return match ($this) {
-            self::CreditAdvice, self::Receipt, self::DonationReceipt => true,
-            default => false,
-        };
-    }
-
-    /**
      * Indica si el tipo admite ítems sin impuesto (`Item::$withoutTax`). Régimen simplificado (FPEQ, FCAP)
      * y los tipos sin IVA de la matriz 2.4.6 (NABN, RECI, RDON) no llevan impuesto en la línea.
+     * Todos los tipos exigen al menos un ítem (XSD SAT y NUCSchema de Digifact).
      */
     public function allowsItemsWithoutTax(): bool
     {

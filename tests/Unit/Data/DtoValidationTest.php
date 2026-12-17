@@ -107,6 +107,13 @@ final class DtoValidationTest extends TestCase
         $this->assertThrows(fn () => new IdempotencyKey(str_repeat('a', 65)));
     }
 
+    public function test_nabn_recibo_and_donation_receipt_without_items_are_rejected(): void
+    {
+        foreach ([DocumentType::CreditAdvice, DocumentType::Receipt, DocumentType::DonationReceipt] as $type) {
+            $this->assertThrows(fn () => $this->document(type: $type, items: []));
+        }
+    }
+
     public function test_document_requires_items_and_reference_note_for_credit_and_debit_notes(): void
     {
         $this->assertThrows(fn () => $this->document(items: []));

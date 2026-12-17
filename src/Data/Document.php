@@ -10,7 +10,6 @@ use TechPos\FelGt\Enums\DocumentType;
 use TechPos\FelGt\Enums\PricePolicy;
 use TechPos\FelGt\Support\GuatemalaClock;
 use TechPos\FelGt\Support\IdempotencyKey;
-use TechPos\FelGt\Support\Money;
 use TechPos\FelGt\Support\Validation;
 
 /**
@@ -40,21 +39,11 @@ final readonly class Document
         public ?ReferenceNote $referenceNote = null,
         public array $complements = [],
         public array $addenda = [],
-        public ?string $grandTotal = null,
     ) {
         $errors = [];
 
-        if ($items === [] && !$type->allowsWithoutItems()) {
-            $errors[] = 'documento.items: al menos un ítem';
-        }
-
-        if ($items === [] && $type->allowsWithoutItems()
-            && ($grandTotal === null || !Money::isDecimal($grandTotal) || Money::compare($grandTotal, '0') <= 0)) {
-            $errors[] = 'documento.total: obligatorio sin ítems (decimal mayor que 0)';
-        }
-
-        if ($items !== [] && $grandTotal !== null) {
-            $errors[] = 'documento.total: solo se informa cuando el documento no tiene ítems';
+        if ($items === []) {
+            $errors[] = 'documento.items: al menos un ítem (obligatorio en todos los tipos de documento)';
         }
 
         foreach ($items as $item) {

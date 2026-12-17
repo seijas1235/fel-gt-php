@@ -15,23 +15,21 @@ use TechPos\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
 /**
  * Emite una FACT de prueba en el ambiente de pruebas de Infile y la anula.
  *
- * Variables requeridas: FEL_GT_INTEGRATION_INFILE_BASE_URL, _NIT, _USER, _SIGNING_KEY, _API_KEY,
- * _IDENTIFIER, _PATH_UNIFIED y _PATH_SIGN. Opcional: FEL_GT_INTEGRATION_ISSUER_NAME.
- * Las rutas de Infile siguen por confirmar (docs/DECISIONES-F3.md); por eso se pasan por variable.
+ * Variables requeridas: FEL_GT_INTEGRATION_INFILE_NIT, _USER, _SIGNING_KEY, _API_KEY e _IDENTIFIER.
+ * Opcional: FEL_GT_INTEGRATION_ISSUER_NAME. Usa los hosts y rutas documentados en el manual de consumo
+ * de Infile (config/fel-gt.php): firma en signer-emisores.feel.com.gt y certificacion/anulacion en
+ * certificador.feel.com.gt, con el flujo separado (firma y luego certificacion).
  */
 final class InfileIntegrationTest extends FelIntegrationTestCase
 {
     public function test_issues_a_test_invoice_and_voids_it(): void
     {
         $env = $this->requireEnvironment([
-            'FEL_GT_INTEGRATION_INFILE_BASE_URL',
             'FEL_GT_INTEGRATION_INFILE_NIT',
             'FEL_GT_INTEGRATION_INFILE_USER',
             'FEL_GT_INTEGRATION_INFILE_SIGNING_KEY',
             'FEL_GT_INTEGRATION_INFILE_API_KEY',
             'FEL_GT_INTEGRATION_INFILE_IDENTIFIER',
-            'FEL_GT_INTEGRATION_INFILE_PATH_UNIFIED',
-            'FEL_GT_INTEGRATION_INFILE_PATH_SIGN',
         ]);
 
         $credentials = new InfileCredentials(
@@ -40,11 +38,6 @@ final class InfileIntegrationTest extends FelIntegrationTestCase
             apiKey: $env['FEL_GT_INTEGRATION_INFILE_API_KEY'],
             identifier: $env['FEL_GT_INTEGRATION_INFILE_IDENTIFIER'],
             environment: Environment::Test,
-            baseUrl: $env['FEL_GT_INTEGRATION_INFILE_BASE_URL'],
-            paths: [
-                'unified' => $env['FEL_GT_INTEGRATION_INFILE_PATH_UNIFIED'],
-                'sign' => $env['FEL_GT_INTEGRATION_INFILE_PATH_SIGN'],
-            ],
         );
 
         $nit = $env['FEL_GT_INTEGRATION_INFILE_NIT'];

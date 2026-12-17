@@ -10,8 +10,6 @@ declare(strict_types=1);
  * (Infile/DigifactCredentials con `baseUrl` y `paths`), por ejemplo leidas de la base de datos de la
  * aplicacion. Modo `single`: un unico emisor se lee de `single_issuer` (variables .env). Las variables
  * env() son opcionales: si no existen, se usan los valores de este archivo.
- *
- * Las URLs de Infile siguen siendo ficticias (.invalid) hasta confirmar sus endpoints en F3.
  */
 return [
 
@@ -24,19 +22,27 @@ return [
     'drivers' => [
 
         'infile' => [
+            // Hosts del certificador (certificacion y anulacion). Segun el manual de consumo de Infile
+            // (2021, p.2) las URL de pruebas y produccion son las mismas: el ambiente lo decide el
+            // estado del emisor en Infile. Confirma con tu asesor si las de pruebas cambiaron.
             'urls' => [
-                'pruebas' => 'https://infile-pruebas.invalid',
-                'produccion' => 'https://infile-produccion.invalid',
+                'pruebas' => 'https://certificador.feel.com.gt',
+                'produccion' => 'https://certificador.feel.com.gt',
             ],
-            // Rutas relativas a la URL base. Las marcadas "por confirmar" salen del manual de Infile
-            // y deben verificarse en F3 (docs/DECISIONES-F3.md); la de anulacion viene del manual de consumo.
+            // Host del servicio de firma (manual de consumo, p.3). Distinto al del certificador.
+            'sign_urls' => [
+                'pruebas' => 'https://signer-emisores.feel.com.gt',
+                'produccion' => 'https://signer-emisores.feel.com.gt',
+            ],
+            // Rutas segun el manual de consumo de Infile (p.2, 3 y 5). El proceso unificado no
+            // figura en ese manual: sin ruta, usa el flujo `separado` o define `unified` aqui o por llamada.
             'paths' => [
-                'unified' => '/por-confirmar/proceso-unificado',
-                'sign' => '/por-confirmar/firma',
-                'certify' => '/por-confirmar/certificacion',
+                'unified' => '',
+                'sign' => '/sign_solicitud_firmas/firma_xml',
+                'certify' => '/fel/certificacion/v2/dte/',
                 'void' => '/fel/anulacion/v2/dte/',
             ],
-            'flow' => 'unificado', // unificado | separado
+            'flow' => 'separado', // separado (firma y certifica) | unificado (requiere ruta `unified`)
             'timeout' => 30,
             'retries' => 2,
             'retry_sleep_ms' => 500,

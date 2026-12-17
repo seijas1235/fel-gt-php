@@ -21,6 +21,7 @@ final readonly class InfileSettings
      * @param array<string, string> $urls URL base por ambiente (pruebas | produccion)
      * @param array<string, string> $paths rutas por operación (unified, sign, certify, void)
      * @param array<string, string> $namespaces espacio de nombres de los complementos por nombre
+     * @param array<string, string> $signUrls URL base del servicio de firma por ambiente (host distinto al del certificador)
      */
     public function __construct(
         public array $urls,
@@ -34,6 +35,7 @@ final readonly class InfileSettings
         public string $annulmentNamespace,
         public string $annulmentVersion,
         public array $namespaces,
+        public array $signUrls = [],
     ) {
         if (!in_array($flow, [self::FLOW_UNIFIED, self::FLOW_SPLIT], true)) {
             throw new ConfigurationException('infile.flujo: debe ser «unificado» o «separado».');
@@ -63,6 +65,7 @@ final readonly class InfileSettings
             annulmentNamespace: (string) ($namespaces['anulacion'] ?? 'http://www.sat.gob.gt/dte/fel/0.1.0'),
             annulmentVersion: (string) ($config['annulment_version'] ?? '0.1'),
             namespaces: self::stringMap($namespaces['complementos'] ?? []),
+            signUrls: self::stringMap($config['sign_urls'] ?? []),
         );
     }
 
@@ -102,6 +105,8 @@ final readonly class InfileSettings
 
     /**
      * URL completa de la operacion: la de `$credentials->urls` si viene (prioridad); si no, URL base + ruta.
+     * La firma usa por defecto el host del firmador (`sign_urls`), distinto al del certificador, salvo
+     * que la llamada traiga su propia URL base.
      */
     public function operationUrl(string $operation, InfileCredentials $credentials): string
     {
@@ -109,6 +114,12 @@ final readonly class InfileSettings
 
         if ($url !== '') {
             return $url;
+        }
+
+        $signUrl = $this->signUrls[$credentials->environment()->value] ?? '';
+
+        if ($operation === 'sign' && ($credentials->baseUrl === null || $credentials->baseUrl === '') && $signUrl !== '') {
+            return rtrim($signUrl, '/') . $this->path($operation, $credentials->paths);
         }
 
         return $this->baseUrl($credentials->environment(), $credentials->baseUrl)

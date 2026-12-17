@@ -1,25 +1,232 @@
 # techpos/fel-gt
 
-Paquete Laravel para **facturación electrónica de Guatemala (FEL / DTE de la SAT)**:
-un núcleo común y dos drivers seleccionables, **Infile** y **Digifact**.
+**Licencia:** MIT · **PHP:** 8.2+ · **Laravel:** 11 / 12 · **Estado:** en desarrollo (aún no publicado en Packagist)
 
-**Estado: en diseño.** Aún no hay código de drivers. Ver [docs/SPEC.md](docs/SPEC.md).
+Paquete para Laravel que emite, anula y consulta Documentos Tributarios Electrónicos (DTE) de Guatemala
+(FEL, esquema SAT `dte/fel/0.2.0`) a través de certificadores. Ofrece una sola API con dos drivers
+seleccionables: **Infile** y **Digifact**. Pensado para aplicaciones con varios emisores en el mismo proceso.
 
-## Objetivo
+La facturación electrónica en Guatemala exige pasar cada documento por un certificador autorizado. Cada
+certificador tiene su propio protocolo (XML en Infile, JSON NUC en Digifact), y las aplicaciones terminan
+duplicando la misma lógica de armado, impuestos, errores y reintentos. Este paquete concentra esa parte en
+un solo lugar, con un contrato común, sin base de datos y sin credenciales globales.
 
-- Una sola API para emitir, anular y consultar DTE sin importar el certificador.
-- Multiemisor: las credenciales y datos del emisor se pasan por llamada o por resolver; nada es global.
-- Sin base de datos propia: quien lo usa decide cómo persistir.
+Documentación de diseño: [docs/SPEC.md](docs/SPEC.md). Atribuciones: [NOTICE](NOTICE).
+
+## Qué hace y qué no hace
+
+**Hace (planeado):**
+
+- Arma documentos con DTO tipados e inmutables (`readonly`) y genera el XML SAT (Infile) o el JSON NUC (Digifact).
+- Autentica, firma y certifica, anula y consulta según el driver. Ambos certificadores firman y certifican por su API.
+- Maneja catálogos (tipos de DTE, frases, regímenes, impuestos, tipos de identificación) y cálculo de impuestos con
+  aritmética decimal exacta (`bcmath`, nunca `float`).
+- Valida NIT y CUI en formato y, opcionalmente, consulta al receptor en el certificador.
+- Devuelve errores tipados, reintenta solo lo seguro y usa una clave de idempotencia para no duplicar DTE.
+- Es **multiemisor**: distintos emisores pueden usar distintos drivers y credenciales en el mismo proceso.
+
+**No hace (y no hará):**
+
+- No tiene base de datos, migraciones, colas ni rutas HTTP. Quien lo usa decide cómo persistir y encolar.
+- No guarda XML ni PDF, no genera representación gráfica y no lleva libro de IVA ni contabilidad.
+- No firma localmente con certificado propio; la firma la hace el certificador.
+- No trae credenciales, tokens ni emisores globales en la configuración.
+- No incluye interfaz de usuario.
+
+## Estado y hoja de ruta
+
+- [x] **F1. Diseño y especificación** (`docs/SPEC.md`, borrador 0.1)
+- [ ] **F2. Núcleo y catálogos**: contratos, DTO, enums, catálogos, impuestos con `bcmath`, validadores NIT/CUI,
+      excepciones, `Redactor`, manager, ServiceProvider y `FakeProvider`, con pruebas unitarias.
+- [ ] **F3. Driver Infile**: builder XML por tipo de documento, flujos unificado y separado, anulación, consulta
+      y mapeo de errores, con pruebas `Http::fake()`.
+- [ ] **F4. Driver Digifact**: builder JSON, login y token, certificar, anular, consultar y mapeo de errores.
+- [ ] **F5. Pruebas con XML reales**: contraste con XML de Infile anonimizados e integración opcional con los
+      ambientes de prueba de ambos certificadores.
+- [ ] **F6. Publicación**: README completo, CHANGELOG, SemVer, revisión de NOTICE, CI, Packagist y versión 1.0.
+
+Hasta que se complete F2 a F4, el paquete **no emite documentos**. Los ejemplos de uso de este README son la
+API prevista.
+
+## Requisitos e instalación
+
+**Requisitos:** PHP 8.2 o superior, extensiones `dom` y `json`, Laravel 11 o 12.
+
+Instalación (planeada; disponible cuando se publique en Packagist):
+
+```bash
+composer require techpos/fel-gt
+php artisan vendor:publish --tag=fel-gt-config
+```
+
+La configuración publicada define el driver por defecto, las URLs por ambiente (pruebas y producción),
+timeouts, reintentos, el flujo de Infile (unificado o separado), el almacén de caché para tokens, el canal de
+log y los catálogos. **No contiene secretos.**
+
+Variables de entorno de ejemplo para la **aplicación anfitriona**. Los valores son ficticios. El paquete no lee
+credenciales del entorno: la aplicación las entrega por llamada o desde su resolver de emisores.
+
+```dotenv
+# Driver por defecto (infile | digifact)
+FEL_GT_DEFAULT_DRIVER=infile
+
+# Ejemplo ficticio de credenciales que la aplicación lee y entrega al paquete
+FEL_GT_INFILE_USER=usuario_ficticio
+FEL_GT_INFILE_SIGNING_KEY=llave_ficticia_no_real
+FEL_GT_INFILE_API_KEY=llave_ficticia_no_real
+FEL_GT_INFILE_IDENTIFIER=identificador_ficticio
+
+# Ambiente: pruebas o produccion
+FEL_GT_ENVIRONMENT=pruebas
+```
+
+## Uso rápido (API prevista)
+
+> Los ejemplos siguen los contratos de `docs/SPEC.md` y son **API prevista**: los nombres exactos de argumentos
+> y la forma de pasar la clave del emisor pueden cambiar en F2 y F3.
+
+Emitir una factura (FACT) con Infile:
+
+```php
+use TechPos\FelGt\Facades\FelGt;
+
+$result = FelGt::driver('infile')->issue($document, $credentials);
+
+$result->uuid;           // autorización del certificador
+$result->serie;
+$result->numero;
+```
+
+Emitir con Digifact:
+
+```php
+$result = FelGt::driver('digifact')->issue($document, $credentials);
+```
+
+Anular un documento:
+
+```php
+$result = FelGt::driver('infile')->void(
+    new VoidRequest(uuid: $uuid, reason: 'Error en el monto', date: now('America/Guatemala')),
+    $credentials,
+);
+```
+
+Consultar el estado:
+
+```php
+$status = FelGt::driver('digifact')->find($uuid, $credentials);
+
+$status->state; // Certified, Voided, NotFound o Pending
+```
+
+Multiemisor con resolver. Se registra un callback que devuelve el par `Issuer` + `Credentials` para una clave de
+emisor (por ejemplo, el id de la empresa). Así el paquete nunca guarda un emisor global:
+
+```php
+FelGt::resolveIssuerUsing(function (string $issuerKey): array {
+    $company = Company::findOrFail($issuerKey);
+
+    return [$company->felIssuer(), $company->felCredentials()];
+});
+```
+
+La forma exacta de indicar la clave en cada llamada se define en F2.
+
+## Tipos de documento por driver
+
+Estado según la matriz de la spec (sección 5 y criterios de aceptación). **Planeado** significa previsto para la
+fase indicada. **Por verificar** significa que depende de que el certificador lo soporte en su ambiente de
+pruebas; `supports()` devolverá el resultado real.
+
+| Tipo | Código | Infile (F3) | Digifact (F4) |
+|---|---|---|---|
+| Factura | FACT | Planeado | Planeado |
+| Factura cambiaria | FCAM | Planeado | Por verificar |
+| Factura pequeño contribuyente | FPEQ | Planeado | Por verificar |
+| Pequeño contribuyente cambiaria | FCAP | Planeado | Por verificar |
+| Factura especial | FESP | Planeado | Por verificar |
+| Nota de abono | NABN | Planeado | Por verificar |
+| Nota de crédito | NCRE | Planeado | Planeado (solo total, atajo) |
+| Nota de débito | NDEB | Planeado | Por verificar |
+| Recibo | RECI | Planeado | Por verificar |
+| Recibo por donación | RDON | Planeado | Por verificar |
+| Exportación (complemento) | FEXP | Planeado | Por verificar |
+
+Las notas de crédito y débito exigen la referencia al documento afectado (UUID, serie, número y motivo).
+
+## Arquitectura
+
+Núcleo agnóstico (DTO, enums, catálogos, validadores, impuestos) y drivers que implementan `Provider`. El núcleo
+no conoce HTTP.
+
+```
+ Aplicación
+     |
+     v
+ FelGt (manager) ---------------- Resolver de emisor (por llamada o callback)
+     |
+     v
+ Driver (Provider)  ------------ Builder del driver (XML para Infile, JSON NUC para Digifact)
+     |
+     v
+ Cliente HTTP (Illuminate\Http\Client) --> API del certificador (pruebas | producción)
+```
+
+Estructura prevista: `src/Contracts`, `src/Data`, `src/Enums`, `src/Catalogs`, `src/Tax`, `src/Support`,
+`src/Exceptions`, `src/Drivers/Infile`, `src/Drivers/Digifact`, `src/Testing` (con `FakeProvider`).
+
+## Pruebas
+
+- **Unitarias** (PHPUnit y Testbench) con fixtures anonimizados: generación de XML y JSON, impuestos y redondeo,
+  validadores NIT y CUI, mapeo de respuestas de éxito y error.
+- **Feature** con `Http::fake()` para cada driver: autenticación, caché y renovación de token, reintentos,
+  idempotencia, anulación, consulta, errores tipados y ausencia de secretos en logs.
+- **Integración opcional** (grupo `integration`, desactivado por defecto): corre solo si existen variables de
+  entorno con credenciales del **ambiente de pruebas** del certificador. Nunca se ejecuta en CI público sin secretos.
+
+Las pruebas unitarias y de feature corren sin red.
+
+## Seguridad y privacidad
+
+- **Logs:** nunca se registran credenciales, tokens, contraseñas, XML o JSON completos, ni NIT, CUI o correos de
+  receptores. Se registra driver, operación, tipo de documento, código HTTP, duración y UUID de autorización. Un
+  `Redactor` central enmascara cabeceras y campos conocidos.
+- **Credenciales:** los DTO de credenciales ocultan sus valores en `var_dump` y en la serialización.
+- **Repositorio:** no subas credenciales, XML reales, firmas ni datos de contribuyentes. Las fixtures deben
+  anonimizarse (NIT, nombres, direcciones, correos, UUID y firmas sustituidos por datos ficticios).
+- **Límite:** el paquete reduce el riesgo de exponer secretos, pero la aplicación que lo usa es responsable de
+  guardarlos y de protegerlos.
+
+## Cómo contribuir
+
+1. Lee [docs/SPEC.md](docs/SPEC.md) antes de proponer cambios. Si una decisión de diseño no está en la spec,
+   abre un issue para discutirla antes de programarla.
+2. Haz los cambios con pruebas. Ninguna prueba debe depender de red ni de credenciales reales.
+3. Usa solo datos ficticios o anonimizados en fixtures, ejemplos y mensajes de issues.
+4. Los cambios en catálogos deben citar la fuente vigente (manual SAT o certificador) y su fecha.
+
+## Licencia
+
+Distribuido bajo la [licencia MIT](LICENSE).
 
 ## Agradecimientos
 
-Este diseño se apoya en la lógica de proyectos MIT de la comunidad: schoolaid/fel,
-rodmarzavala/infile-php, aalonzolu/digifact y waguilar33/kakaw. Detalle en [NOTICE](NOTICE).
+Este paquete es una implementación propia. Su diseño se informó estudiando la **lógica** de estos proyectos
+MIT de código abierto; se reescribió con otra estructura y no se copió código literal:
 
-## Advertencia
+- **schoolaid/fel**: autor schoolaid. https://github.com/schoolaid/fel
+- **rodmarzavala/infile-php**: autor Rodmar Zavala. https://github.com/rodmarzavala/infile-php
+- **aalonzolu/digifact**: autor AALONZOLU. https://github.com/aalonzolu/digifact
+- **waguilar33/kakaw**: autor Will Aguilar. https://github.com/Waguilar33/kakaw
 
-El paquete **no incluye credenciales** de ningún certificador ni datos fiscales reales. Nunca las
-subas al repositorio, a logs ni a ejemplos. La certificación real depende de tu contrato con el
-certificador y de las normas vigentes de la SAT.
+El detalle de atribución y las condiciones para registrar código literal futuro están en [NOTICE](NOTICE).
 
-Licencia MIT.
+## Descargo
+
+- Este paquete **no es asesoría fiscal ni contable**. La responsabilidad sobre la emisión de documentos recae en
+  quien lo usa, según su contrato con el certificador y las normas vigentes de la SAT.
+- El paquete **no está certificado por la SAT**.
+- El proyecto **no está afiliado, respaldado ni avalado** por Infile ni por Digifact. Sus nombres se usan solo
+  para identificar los certificadores compatibles.
+- Verifica catálogos, esquemas y reglas en la documentación oficial vigente antes de usarlos en producción.

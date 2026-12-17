@@ -48,13 +48,24 @@ return [
         ],
 
         'digifact' => [
+            // URLs ficticias: las reales están en los repos de referencia y se confirman en el ambiente de pruebas (docs/DECISIONES-F4.md).
             'urls' => [
                 'pruebas' => 'https://digifact-pruebas.invalid',
                 'produccion' => 'https://digifact-produccion.invalid',
             ],
+            // Rutas relativas a la URL base. «por-confirmar» = solo en un repo de referencia o sin verificar en pruebas.
+            'paths' => [
+                'login' => '/login/get_token',                 // por-confirmar: verificada en pruebas por kakaw
+                'certify' => '/v2/transform/nuc_json',         // por-confirmar: verificada en pruebas por kakaw
+                'void' => '/CancelFelGT',                      // por-confirmar: anulación no verificada en pruebas
+                'document' => '/GetDocument',                  // por-confirmar: verificada en pruebas por kakaw
+                'credit_note_total' => '/cert/ncredtotal',     // por-confirmar: verificada en pruebas por kakaw
+            ],
             'timeout' => 30,
             'retries' => 2,
             'retry_sleep_ms' => 500,
+            'cache_margin_seconds' => 300,   // la sesión en caché se renueva 5 minutos antes de vencer
+            'cache_default_seconds' => 3600, // vigencia supuesta si el login no trae `expira_en`
         ],
 
     ],

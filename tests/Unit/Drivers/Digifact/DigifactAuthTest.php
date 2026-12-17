@@ -81,7 +81,7 @@ final class DigifactAuthTest extends TestCase
         $store = Cache::store('array');
         $this->provider([], $store)->issue(DigifactFixtures::document(), DigifactFixtures::credentials());
 
-        $key = (new TokenStore($store))->keyFor(DigifactFixtures::credentials());
+        $key = (new TokenStore($store))->keyFor(DigifactFixtures::credentials(), DigifactFixtures::BASE);
 
         $this->assertSame(DigifactFixtures::TOKEN, $store->get($key));
         $this->assertStringNotContainsString('12345679', $key);

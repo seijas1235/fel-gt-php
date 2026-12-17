@@ -40,7 +40,8 @@ identificación distintos de NIT, CUI y CF.
 - Login rechazado: WK observó HTTP 200 sin token y con `response` («Credenciales incorrectas»); el
   driver lanza `AuthenticationException` con ese texto. HTTP 401 también.
 - Cabecera `Authorization` con el token **crudo, sin «Bearer»** (AL y WK).
-- Caché: clave `fel-gt:digifact:token:<sha256(ambiente|NIT|usuario)>`. Nunca hay token global. Con
+- Caché: clave `fel-gt:digifact:token:<sha256(ambiente|URL base|NIT|usuario)>`. La URL base forma parte de la
+  clave: un token de pruebas nunca se usa contra producción ni contra una URL por llamada distinta. Nunca hay token global. Con
   `fel-gt.token_cache_store` se usa el `Cache` de Laravel; sin él, memoria del proceso (`TokenStore`).
 - Un 401 en una llamada autenticada renueva el token **una vez** y repite la llamada; si vuelve a
   fallar, `AuthenticationException`.
@@ -51,15 +52,36 @@ identificación distintos de NIT, CUI y CF.
 
 | Operación | Ruta | Estado en la fuente |
 |---|---|---|
-| Login | `POST /login/get_token` | Verificada en pruebas (WK). |
-| Certificar | `POST /v2/transform/nuc_json` con `TAXID` (12 dígitos), `FORMAT=XML`, `USERNAME` (usuario plano) | Verificada en pruebas (WK). |
-| Anular | `POST /CancelFelGT` | **No verificada**: WK recibió código 9019 en pruebas con todas las formas probadas. |
-| Consultar | `GET /GetDocument` con `AUTHNUMBER`, `TAXID`, `FORMAT=XML`, `Username` completo | Verificada en pruebas (WK). |
+| Login | `POST /login/get_token`, JSON `{Username, Password}` | Documentación oficial. Verificada en pruebas (WK). |
+| Certificar | `POST /v2/transform/nuc_json` (JSON NUC; el XML va a `v2/transform/nuc`), query `TAXID` (12 dígitos), `FORMAT=XML`, `USERNAME` (usuario plano) | Documentación oficial. Verificada en pruebas (WK). Con `Content-Type` incorrecto el servicio responde 415. El driver envía `application/json`. |
+| Anular | `POST /CancelFelGT` | Documentación oficial. **No verificada**: WK recibió código 9019 en pruebas con todas las formas probadas. |
+| Consultar | `GET /GetDocument` con `AUTHNUMBER`, `TAXID`, `FORMAT=XML` y usuario completo | Documentación oficial. Verificada en pruebas (WK). Ver hallazgo 12 sobre el nombre del parámetro. |
 | NCRE total | `POST /cert/ncredtotal` | Verificada en pruebas (WK). |
+| Estado compartido | `GET Shared` con `DATA1=SHARED_GETDTEINFO` | **No implementada** en F4 (ver «Pendientes fuera de F4»). |
 
-Las rutas están en `config/fel-gt.php` (`drivers.digifact.paths`) y todas se marcan «por-confirmar».
-Las URLs base de pruebas y producción que publican AL y WK **no** se copian al config: el config lleva
-`.invalid` según la spec.
+### URLs base (documentación oficial de Digifact)
+
+- Pruebas: `https://testnucgt.digifact.com/api/`
+- Producción: `https://nucgt.digifact.com/gt.com.apinuc/api/`
+
+Estas URLs y las rutas están en `config/fel-gt.php` (`drivers.digifact`) como **valores por defecto**. No son
+secretos y no dependen de `.env`. Cada llamada puede sustituirlas con `DigifactCredentials::$baseUrl` y
+`DigifactCredentials::$paths` (claves: `login`, `certify`, `void`, `document`, `credit_note_total`).
+
+Usuario de login: `GT.<NIT con 12 dígitos y ceros a la izquierda>.<usuario>`.
+
+Infile conserva sus rutas y URLs `.invalid` hasta F3 (`docs/DECISIONES-F3.md`).
+
+### Configuración por llamada (URL base y rutas)
+
+- `InfileCredentials` y `DigifactCredentials` aceptan, al final y de forma opcional, `?string $baseUrl = null` y
+  `array $paths = []`. Sin ellos se usa `config/fel-gt.php`, así que las llamadas antiguas siguen funcionando.
+- Validación en el constructor (`Support\Endpoint`), antes de cualquier HTTP:
+  - Solo `https`. `http` se admite únicamente en ambiente `pruebas` y hacia `localhost` o dominios `.invalid`.
+  - Sin credenciales embebidas (`usuario:clave@`), sin consulta (`?`) ni fragmento (`#`).
+  - Las claves de `paths` deben ser operaciones conocidas. Cada ruta es relativa, empieza por `/` y no contiene `..`.
+- Redactor: el `var_dump` y la serialización muestran `baseUrl` (no lleva secretos, por la validación anterior).
+  Los logs siguen siendo solo metadatos.
 
 ## Respuestas y errores
 
@@ -161,6 +183,30 @@ Las URLs base de pruebas y producción que publican AL y WK **no** se copian al 
 10. Si `frases` en FESP las rechaza el certificador.
 11. Ítems sin impuesto (FPEQ, NABN, RECI): aquí `Taxes` va a `null` y `TotalTaxes` lleva IVA `0.00`. Sin ejemplo
     NUC que confirme ninguna de las dos formas. Documentos sin ítems: `Items` vacío y `GrandTotal` informado.
+
+### Hallazgos de la comparación con la documentación oficial (F4, revisión de rutas)
+
+Las URLs, rutas y tipos de esta revisión se tomaron de la indicación de la documentación oficial que aportó el
+responsable del proyecto (https://documentacion.digifact.com/gt/api). No se consultó el sitio en línea en esta
+revisión; cualquier discrepancia de detalle debe contrastarse con el portal antes de producción.
+
+12. **Consulta (`GetDocument`):** la documentación lista el parámetro `USERNAME`. El driver envía `Username` con el
+    usuario completo `GT.<NIT>.<usuario>` (WK). La clave en mayúsculas y el formato del valor se dejan como están
+    hasta confirmarlos en pruebas. Pendiente de confirmar.
+13. **Certificación en producción:** según la documentación recibida, en producción la certificación exige
+    **firma electrónica del emisor**; en pruebas no. El driver no firma (la spec dice que el paquete no firma
+    localmente y que ambos certificadores firman por su API). **Riesgo alto:** sin firma, una emisión en producción
+    puede rechazarse. No se implementó: requiere decidir quién firma (la aplicación entregando el NUC firmado o el
+    paquete con certificado) y no hay formato de firma en la fuente. Decisión del orquestador.
+14. **Tipos de la documentación:** la lista oficial incluye `FACM` y no `FCAM`. El driver usa `FCAM` (abonos
+    `FCAMB`, de AL). Tampoco se cambió el comportamiento: no hay evidencia del formato JSON de `FACM`. Pendiente de confirmar.
+15. **`FCAP`:** la documentación lo lista como soportado por Digifact; el driver no lo soporta (AL §7.1). No se cambió
+    por la misma razón: sin evidencia del JSON, no se añade.
+16. **`RDON`:** la documentación lo lista; el driver no lo cubre por el dato `TipoPersoneria` (ver «Pendientes»).
+17. **Anulación (`CancelFelGT`):** sigue sin verificarse en pruebas (código 9019). La documentación no se pudo contrastar
+    campo por campo para `TaxId` frente a `Taxid`.
+18. **Token:** la documentación pide pedir un token nuevo ante 401. Ya está implementado (`DigifactClient::call`), con una
+    renovación por llamada.
 
 ## Pendientes fuera de F4
 

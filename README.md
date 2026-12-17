@@ -60,25 +60,52 @@ composer require techpos/fel-gt
 php artisan vendor:publish --tag=fel-gt-config
 ```
 
-La configuración publicada define el driver por defecto, las URLs por ambiente (pruebas y producción),
-timeouts, reintentos, el flujo de Infile (unificado o separado), el almacén de caché para tokens, el canal de
-log y los catálogos. **No contiene secretos.**
+La configuración publicada define los valores por defecto: el driver, las URLs base y las rutas por ambiente
+(pruebas y producción), timeouts, reintentos, el flujo de Infile (unificado o separado), el almacén de caché para
+tokens, el canal de log y los catálogos. **No contiene secretos ni datos de emisor.**
 
-Variables de entorno de ejemplo para la **aplicación anfitriona**. Los valores son ficticios. El paquete no lee
-credenciales del entorno: la aplicación las entrega por llamada o desde su resolver de emisores.
+### El paquete no depende de `.env`
+
+El paquete no lee credenciales, NIT, frases ni URLs del entorno. Cada emisor llega en la llamada, y la aplicación
+anfitriona decide de dónde los obtiene (por ejemplo, de su base de datos, cifrados):
+
+- **Credenciales:** `InfileCredentials` (usuario, llave de firma, llave API, identificador) o `DigifactCredentials`
+  (NIT, usuario, contraseña).
+- **URL base y rutas por llamada (opcionales):** `baseUrl` y `paths` al final del constructor. Si se omiten, se usan
+  los valores de `config/fel-gt.php`. Las reglas de validación (solo https, sin credenciales en la URL, rutas
+  conocidas) están en `docs/DECISIONES-F4.md`.
+
+```php
+use TechPos\FelGt\Data\DigifactCredentials;
+use TechPos\FelGt\Enums\Environment;
+
+// Datos ficticios: la aplicación los lee de su propia base de datos.
+$credentials = new DigifactCredentials(
+    taxId: '1234567-9',
+    user: 'usuario_ficticio',
+    password: 'clave_ficticia_no_real',
+    environment: Environment::Test,
+    baseUrl: 'https://testnucgt.digifact.com/api/',   // opcional
+    paths: ['certify' => '/v2/transform/nuc_json'],   // opcional
+);
+```
+
+### Variables de entorno (todas opcionales)
+
+Son solo valores por defecto para la **aplicación anfitriona**. Si no existen, se usan los de `config/fel-gt.php`.
 
 ```dotenv
-# Driver por defecto (infile | digifact)
+# Opcional. Driver por defecto (infile | digifact)
 FEL_GT_DEFAULT_DRIVER=infile
 
-# Ejemplo ficticio de credenciales que la aplicación lee y entrega al paquete
-FEL_GT_INFILE_USER=usuario_ficticio
-FEL_GT_INFILE_SIGNING_KEY=llave_ficticia_no_real
-FEL_GT_INFILE_API_KEY=llave_ficticia_no_real
-FEL_GT_INFILE_IDENTIFIER=identificador_ficticio
-
-# Ambiente: pruebas o produccion
+# Opcional. Ambiente por defecto: pruebas o produccion
 FEL_GT_ENVIRONMENT=pruebas
+
+# Opcional. Almacén de caché de Laravel para tokens de Digifact (sin valor: memoria del proceso)
+FEL_GT_CACHE_STORE=
+
+# Opcional. Canal de log de Laravel (sin valor: no se registra nada)
+FEL_GT_LOG_CHANNEL=
 ```
 
 ## Uso rápido (API prevista)
@@ -162,9 +189,10 @@ Los ítems sin impuesto (`Item` con `withoutTax`) solo se admiten en FPEQ, FCAP,
 - **Rutas de Infile por confirmar:** firma, certificación y proceso unificado (y el cuerpo del unificado) son
   placeholders hasta probarlos con credenciales de pruebas. Infile no tiene consulta de documento por UUID
   (`find()` lanza `UnsupportedOperationException`); `checkCredentials()` no contacta al certificador.
-- **Rutas de Digifact por confirmar:** login, certificación, anulación, consulta y nota total están marcadas como
-  por confirmar en `config/fel-gt.php`. La anulación (`CancelFelGT`) **no está verificada**: en las pruebas de
-  referencia devolvió código 9019 con todas las formas probadas. El estado `Voided` no se lee de `GetDocument`.
+- **Digifact:** las URLs y rutas vienen de la documentación oficial (`config/fel-gt.php`). La anulación (`CancelFelGT`)
+  **no está verificada**: en las pruebas de referencia devolvió código 9019 con todas las formas probadas. El estado
+  `Voided` no se lee de `GetDocument`. En producción la certificación exige firma electrónica del emisor, que el driver
+  todavía no hace (ver `docs/DECISIONES-F4.md`, hallazgo 13).
 - **Contingencia no implementada:** no hay flujo de contingencia ni de `NumeroAcceso`.
 - **Escala de importes por validar con contador:** líneas a 6 decimales y totales a 2. Hay una discrepancia con
   las reglas de referencia (`MontoGravable = round2(base / 1.12)`); hoy el IVA sale como residuo del neto.

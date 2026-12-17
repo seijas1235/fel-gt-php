@@ -39,7 +39,7 @@ final class DigifactFixtures
     public const ORIGIN_UUID = '00000000-0000-4000-8000-00000000a001';
     public const TOKEN = 'TOKEN-FICTICIO-001';
 
-    public const BASE = 'https://digifact-pruebas.invalid';
+    public const BASE = 'https://testnucgt.digifact.com/api';
     public const LOGIN = self::BASE . '/login/get_token';
     public const CERTIFY = self::BASE . '/v2/transform/nuc_json';
     public const VOID = self::BASE . '/CancelFelGT';

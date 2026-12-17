@@ -35,6 +35,7 @@ Se documentan en `tests/Schema/InfileXsdTest.php` y en `docs/DECISIONES-F3.md`.
 2. `ds:Signature` (`FirmaEmisor`) es obligatoria. El XML sin firmar que genera el driver no la
    incluye, porque la firma la añade Infile. La prueba inserta una firma ficticia mínima.
 3. `NombreCorto` no incluye «BEBIDAS NO ALCOHOLICAS», que el driver sí emite.
-4. `Items` es obligatorio antes de `Totales`, aunque el driver omite `Items` en NABN, RECI y RDON.
+4. `Items` es obligatorio antes de `Totales`. El driver exige al menos un ítem en todos los tipos (NABN, RECI y RDON
+   validan con un ítem sin impuesto).
 5. Los complementos (`cfe`, `cfc`, `cex`, `cno`) están dentro de un wildcard `strict`. Sus XSD
    propios no están en el repositorio, así que sus elementos se excluyen de la validación.

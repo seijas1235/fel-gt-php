@@ -22,6 +22,13 @@ Primera versión preparada para publicación. Todavía no está en Packagist ni 
 - Archivos de publicación: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, flujo de CI con matriz
   PHP 8.2/8.3/8.4 y Laravel 11/12, y plantillas de issues y de pull request.
 
+### Cambiado
+
+- Todos los tipos de documento exigen al menos un ítem (XSD SAT y `NUCSchema.json` de Digifact). Se retiran
+  `DocumentType::allowsWithoutItems()` y el parámetro `Document::$grandTotal`: NABN, RECI y RDON sin ítems dejan
+  de emitirse. Su total sale siempre de los ítems; los ítems pueden seguir sin impuesto (`withoutTax`).
+- Infile: `dte:TotalImpuestos` ya no se escribe vacío cuando el documento no tiene impuestos (el XSD exige al menos un `TotalImpuesto` si el elemento existe). Afecta a NABN, RECI, RDON, FPEQ y FCAP sin IVA.
+
 ### Limitaciones conocidas
 
 - No certificado ni validado contra Infile ni contra Digifact por sus autores originales.

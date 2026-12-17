@@ -12,6 +12,7 @@ use TechPos\FelGt\Catalogs\PhraseRules;
 use TechPos\FelGt\Data\Address;
 use TechPos\FelGt\Data\Complement;
 use TechPos\FelGt\Data\Document;
+use TechPos\FelGt\Data\Item;
 use TechPos\FelGt\Data\Phrase;
 use TechPos\FelGt\Data\ReferenceNote;
 use TechPos\FelGt\Data\Receiver;
@@ -21,6 +22,7 @@ use TechPos\FelGt\Drivers\Infile\XmlBuilder;
 use TechPos\FelGt\Enums\Currency;
 use TechPos\FelGt\Enums\DocumentType;
 use TechPos\FelGt\Enums\IdentificationType;
+use TechPos\FelGt\Enums\ItemType;
 use TechPos\FelGt\Enums\TaxType;
 use TechPos\FelGt\Tax\TaxCalculator;
 use TechPos\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
@@ -158,39 +160,31 @@ final class InfileXsdTest extends TestCase
         ])));
     }
 
-    /**
-     * Hallazgo pendiente (ver docs/DECISIONES-F3.md): el XSD exige el elemento Items (al menos un
-     * Item) antes de Totales, pero el driver omite Items en los documentos sin detalle. La prueba
-     * fija ese único error para que cualquier cambio en el hallazgo se note.
-     */
-    public function test_nota_de_abono_nabn_sin_items_solo_falla_por_items_faltante(): void
+    public function test_nota_de_abono_nabn_con_item_sin_impuesto_valida_contra_xsd(): void
     {
-        $this->assertKnownGap($this->build($this->documento([
+        $this->assertValidAgainstXsd($this->build($this->documento([
             'type' => DocumentType::CreditAdvice,
-            'items' => [],
+            'items' => [$this->itemSinImpuesto()],
             'phrases' => [],
-            'grandTotal' => '150.00',
-        ])), "Element '{http://www.sat.gob.gt/dte/fel/0.2.0}Totales'");
+        ])));
     }
 
-    public function test_recibo_reci_sin_items_solo_falla_por_items_faltante(): void
+    public function test_recibo_reci_con_item_sin_impuesto_valida_contra_xsd(): void
     {
-        $this->assertKnownGap($this->build($this->documento([
+        $this->assertValidAgainstXsd($this->build($this->documento([
             'type' => DocumentType::Receipt,
-            'items' => [],
+            'items' => [$this->itemSinImpuesto()],
             'phrases' => [new Phrase(4, 5)],
-            'grandTotal' => '75.00',
-        ])), "Element '{http://www.sat.gob.gt/dte/fel/0.2.0}Totales'");
+        ])));
     }
 
-    public function test_recibo_donacion_rdon_sin_items_solo_falla_por_items_faltante(): void
+    public function test_recibo_donacion_rdon_con_item_sin_impuesto_valida_contra_xsd(): void
     {
-        $this->assertKnownGap($this->build($this->documento([
+        $this->assertValidAgainstXsd($this->build($this->documento([
             'type' => DocumentType::DonationReceipt,
-            'items' => [],
+            'items' => [$this->itemSinImpuesto()],
             'phrases' => [new Phrase(4, 4)],
-            'grandTotal' => '500.00',
-        ])), "Element '{http://www.sat.gob.gt/dte/fel/0.2.0}Totales'");
+        ])));
     }
 
     public function test_exportacion_con_complemento_valida_contra_xsd(): void
@@ -286,15 +280,18 @@ final class InfileXsdTest extends TestCase
         $this->assertSame([], $errors, "El XML no cumple el XSD:\n" . implode("\n", $errors));
     }
 
-    /**
-     * Fija un hallazgo conocido: debe haber exactamente un error y contener el fragmento indicado.
-     */
-    private function assertKnownGap(string $xml, string $fragmento): void
+    private function itemSinImpuesto(): Item
     {
-        $errors = $this->schemaErrors($xml);
-
-        $this->assertCount(1, $errors, "Se esperaba sólo el hallazgo conocido:\n" . implode("\n", $errors));
-        $this->assertStringContainsString($fragmento, $errors[0]);
+        return new Item(
+            type: ItemType::Service,
+            description: 'Servicio ficticio sin impuesto',
+            quantity: '1',
+            unit: 'UNI',
+            unitPrice: '100.00',
+            discount: '0',
+            taxes: [],
+            withoutTax: true,
+        );
     }
 
     /**

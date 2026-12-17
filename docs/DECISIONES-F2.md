@@ -108,3 +108,7 @@ o con el certificador antes de usarse en producción.
 
 - Drivers Infile y Digifact, XML/JSON, HTTP, `TaxpayerLookup` concreto, `CatalogRepository`,
   calculadoras especiales, unidades de medida y validación de XSD.
+
+## NIT de demostración de Infile
+
+- `Nit::DEMO_NITS` acepta `1000000000K` (NIT del emisor de demostración de Infile) solo en `Nit::isValid`, para poder usar su ambiente de pruebas. No es un NIT real y no cambia `checkDigit`; un NIT real inválido se sigue rechazando.

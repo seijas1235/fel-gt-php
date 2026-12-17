@@ -12,6 +12,13 @@ final class Nit
 {
     public const CONSUMER_FINAL = 'CF';
 
+    /**
+     * NIT del emisor de demostración de Infile, aceptado para poder usar su ambiente de pruebas; no es un NIT real.
+     *
+     * @var list<string> Valores ya normalizados (sin guion, en mayúsculas).
+     */
+    public const DEMO_NITS = ['1000000000K'];
+
     public static function normalize(string $value): string
     {
         return strtoupper((string) preg_replace('/[\s-]/', '', $value));
@@ -39,6 +46,10 @@ final class Nit
     public static function isValid(string $value): bool
     {
         $nit = self::normalize($value);
+
+        if (in_array($nit, self::DEMO_NITS, true)) {
+            return true;
+        }
 
         if (preg_match('/^(\d{1,9})([0-9K])$/', $nit, $matches) !== 1) {
             return false;

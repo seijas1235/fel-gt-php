@@ -29,13 +29,15 @@ final class FelGtServiceProviderTest extends TestCase
         $this->assertSame('infile', $manager->defaultDriver());
     }
 
-    public function test_configuration_contains_no_secret_keys(): void
+    public function test_configuration_holds_no_secret_values_by_default(): void
     {
         $config = $this->app['config']->get('fel-gt');
         $flattened = $this->flatten($config);
 
-        foreach (array_keys($flattened) as $key) {
-            $this->assertDoesNotMatchRegularExpression('/password|secret|signing|api_?key|token(?!_cache)/i', $key);
+        foreach ($flattened as $key => $value) {
+            if (preg_match('/password|secret|signing|api_?key|identifier|token(?!_cache)/i', $key) === 1) {
+                $this->assertTrue($value === null || $value === '', "La clave {$key} debe venir vacia por defecto.");
+            }
         }
     }
 

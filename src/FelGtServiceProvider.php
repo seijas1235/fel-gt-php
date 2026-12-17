@@ -11,7 +11,10 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use TechPos\FelGt\Contracts\Provider;
 use TechPos\FelGt\Drivers\Digifact\DigifactProvider;
+use TechPos\FelGt\Data\ResolvedIssuer;
 use TechPos\FelGt\Drivers\Infile\InfileProvider;
+use TechPos\FelGt\Exceptions\ConfigurationException;
+use TechPos\FelGt\Support\ConfigIssuerResolver;
 
 /**
  * Registra el manager como singleton, los drivers Infile y Digifact, y publica la configuracion. Sin migraciones ni rutas.
@@ -40,6 +43,8 @@ final class FelGtServiceProvider extends ServiceProvider
                 );
             });
 
+            $this->registerIssuerMode($manager, $app);
+
             return $manager;
         });
 
@@ -51,6 +56,29 @@ final class FelGtServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__ . '/../config/fel-gt.php' => config_path('fel-gt.php'),
         ], 'fel-gt-config');
+    }
+
+    /**
+     * Modo `single`: registra un resolver que devuelve el unico emisor de `fel-gt.single_issuer`.
+     * En modo `multi` no se registra ninguno: cada llamada debe entregar su emisor y sus credenciales.
+     */
+    private function registerIssuerMode(FelGtManager $manager, Application $app): void
+    {
+        $mode = $app['config']->get('fel-gt.mode', 'multi');
+
+        if ($mode === 'multi') {
+            return;
+        }
+
+        if ($mode !== 'single') {
+            throw new ConfigurationException('fel-gt.mode debe ser "multi" o "single".');
+        }
+
+        $manager->resolveIssuerUsing(function (string $issuerKey) use ($app): ResolvedIssuer {
+            $singleIssuer = (array) $app['config']->get('fel-gt.single_issuer', []);
+
+            return (new ConfigIssuerResolver($singleIssuer))->resolve($issuerKey);
+        });
     }
 
     /**

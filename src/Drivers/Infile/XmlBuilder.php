@@ -15,7 +15,6 @@ use TechPos\FelGt\Data\Phrase;
 use TechPos\FelGt\Data\TaxAmount;
 use TechPos\FelGt\Enums\DocumentType;
 use TechPos\FelGt\Exceptions\ValidationException;
-use TechPos\FelGt\Support\Money;
 use TechPos\FelGt\Support\Nit;
 use TechPos\FelGt\Tax\TaxCalculator;
 
@@ -52,7 +51,7 @@ final class XmlBuilder
             throw ValidationException::withErrors($errors);
         }
 
-        $totals = $document->items === [] ? null : $this->calculator->calculateDocument($document);
+        $totals = $this->calculator->calculateDocument($document);
 
         $dom = new DOMDocument('1.0', 'UTF-8');
         $root = $this->root($dom);
@@ -66,7 +65,7 @@ final class XmlBuilder
         $this->writePhrases($dom, $emission, $document->phrases);
 
         $this->writeItems($dom, $emission, $document, $totals);
-        $this->writeTotals($dom, $emission, $document, $totals);
+        $this->writeTotals($dom, $emission, $totals);
 
         if ($document->complements !== [] || $document->referenceNote !== null) {
             $complementos = XmlHelper::append($dom, $emission, $this->dteNs(), 'dte:Complementos');
@@ -277,12 +276,8 @@ final class XmlBuilder
         }
     }
 
-    private function writeItems(DOMDocument $dom, DOMElement $emission, Document $document, ?DocumentTotals $totals): void
+    private function writeItems(DOMDocument $dom, DOMElement $emission, Document $document, DocumentTotals $totals): void
     {
-        if ($totals === null) {
-            return;
-        }
-
         $items = XmlHelper::append($dom, $emission, $this->dteNs(), 'dte:Items');
 
         foreach ($document->items as $index => $item) {
@@ -330,12 +325,12 @@ final class XmlBuilder
         XmlHelper::append($dom, $element, $this->dteNs(), 'dte:MontoImpuesto', $tax->amount);
     }
 
-    private function writeTotals(DOMDocument $dom, DOMElement $emission, Document $document, ?DocumentTotals $totals): void
+    private function writeTotals(DOMDocument $dom, DOMElement $emission, DocumentTotals $totals): void
     {
         $element = XmlHelper::append($dom, $emission, $this->dteNs(), 'dte:Totales');
-        $taxTotals = XmlHelper::append($dom, $element, $this->dteNs(), 'dte:TotalImpuestos');
+        if ($totals->taxTotals !== []) {
+            $taxTotals = XmlHelper::append($dom, $element, $this->dteNs(), 'dte:TotalImpuestos');
 
-        if ($totals !== null) {
             foreach ($totals->taxTotals as $name => $amount) {
                 XmlHelper::append($dom, $taxTotals, $this->dteNs(), 'dte:TotalImpuesto', null, [
                     'NombreCorto' => (string) $name,
@@ -344,8 +339,7 @@ final class XmlBuilder
             }
         }
 
-        $grandTotal = $totals !== null ? $totals->grandTotal : Money::round((string) $document->grandTotal, Money::TOTAL_SCALE);
-        XmlHelper::append($dom, $element, $this->dteNs(), 'dte:GranTotal', $grandTotal);
+        XmlHelper::append($dom, $element, $this->dteNs(), 'dte:GranTotal', $totals->grandTotal);
     }
 
     /**

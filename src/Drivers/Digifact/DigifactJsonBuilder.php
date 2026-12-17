@@ -76,7 +76,6 @@ final class DigifactJsonBuilder
         }
 
         $totals = $this->calculator->calculateDocument($document);
-        $grandTotal = $document->items === [] ? (string) $document->grandTotal : $totals->grandTotal;
 
         return [
             'Version' => '1.00',
@@ -94,7 +93,7 @@ final class DigifactJsonBuilder
                 'TotalTaxes' => [
                     'TotalTax' => [['Description' => 'IVA', 'Amount' => $totals->taxTotals[TaxType::Iva->value] ?? '0.00']],
                 ],
-                'GrandTotal' => ['InvoiceTotal' => $grandTotal],
+                'GrandTotal' => ['InvoiceTotal' => $totals->grandTotal],
             ],
             'AdditionalDocumentInfo' => [
                 'AdditionalInfo' => $this->additionalInfo($document),

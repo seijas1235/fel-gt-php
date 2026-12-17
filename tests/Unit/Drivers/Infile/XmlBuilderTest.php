@@ -208,39 +208,36 @@ final class XmlBuilderTest extends TestCase
         $this->assertValidationError(InfileFixtures::document(['referenceNote' => $note]), 'solo aplica a NCRE y NDEB');
     }
 
-    public function test_nabn_without_items_uses_grand_total_and_has_no_items(): void
+    public function test_nabn_with_item_without_tax_writes_items_total_and_no_taxes(): void
     {
         $document = InfileFixtures::document([
             'type' => DocumentType::CreditAdvice,
-            'items' => [],
+            'items' => [$this->itemWithoutTax()],
             'phrases' => [],
-            'grandTotal' => '150.00',
         ]);
         $xpath = InfileFixtures::xpath($this->build($document));
 
         $this->assertSame('NABN', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
-        $this->assertSame('150.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
-        $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:Items)'));
+        $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
+        $this->assertSame('1', InfileFixtures::value($xpath, 'count(//dte:Item)'));
         $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:TotalImpuesto)'));
     }
 
-    public function test_documents_without_items_need_a_grand_total_and_invoices_never_allow_it(): void
+    public function test_every_document_type_without_items_is_rejected_at_construction(): void
     {
-        $this->expectException(ValidationException::class);
-
-        InfileFixtures::document(['type' => DocumentType::Receipt, 'items' => [], 'phrases' => [new Phrase(4, 5)]]);
+        foreach ([DocumentType::CreditAdvice, DocumentType::Receipt, DocumentType::DonationReceipt] as $type) {
+            $this->assertDocumentRejected(['type' => $type, 'items' => [], 'phrases' => [new Phrase(4, 5)]], 'al menos un ítem');
+        }
     }
 
     public function test_invoice_without_items_is_rejected(): void
     {
-        $this->expectException(ValidationException::class);
-
-        InfileFixtures::document(['items' => [], 'grandTotal' => '10.00']);
+        $this->assertDocumentRejected(['items' => []], 'al menos un ítem');
     }
 
     public function test_receipt_requires_exempt_phrase_within_allowed_scenarios(): void
     {
-        $base = ['type' => DocumentType::Receipt, 'items' => [], 'grandTotal' => '75.00'];
+        $base = ['type' => DocumentType::Receipt, 'items' => [$this->itemWithoutTax()]];
 
         $this->assertValidationError(InfileFixtures::document($base + ['phrases' => []]), 'falta la frase de tipo 4');
         $this->assertValidationError(InfileFixtures::document($base + ['phrases' => [new Phrase(4, 1)]]), 'no permitida en recibos');
@@ -252,17 +249,16 @@ final class XmlBuilderTest extends TestCase
         $this->assertSame('5', InfileFixtures::value($xpath, '//dte:Frase/@CodigoEscenario'));
     }
 
-    public function test_donation_receipt_uses_phrase_four_and_grand_total(): void
+    public function test_donation_receipt_uses_phrase_four_and_items_total(): void
     {
         $xpath = InfileFixtures::xpath($this->build(InfileFixtures::document([
             'type' => DocumentType::DonationReceipt,
-            'items' => [],
-            'grandTotal' => '500.00',
+            'items' => [$this->itemWithoutTax()],
             'phrases' => [new Phrase(4, 4)],
         ])));
 
         $this->assertSame('RDON', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
-        $this->assertSame('500.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
+        $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
     }
 
     public function test_export_sets_exp_flag_writes_incoterm_and_requires_exempt_items(): void
@@ -311,8 +307,7 @@ final class XmlBuilderTest extends TestCase
     {
         $document = InfileFixtures::document([
             'type' => DocumentType::Receipt,
-            'items' => [],
-            'grandTotal' => '10.00',
+            'items' => [$this->itemWithoutTax()],
             'phrases' => [new Phrase(4, 1)],
             'complements' => [new Complement('Exportacion', ['INCOTERM' => 'FOB'])],
         ]);
@@ -475,35 +470,34 @@ final class XmlBuilderTest extends TestCase
         $this->assertSame('224.00', InfileFixtures::value($xpath, '//cfc:MontoAbono'));
     }
 
-    public function test_nabn_without_items_writes_the_informed_total_and_no_taxes(): void
+    public function test_nabn_with_item_without_tax_writes_the_item_total_and_no_taxes(): void
     {
         $document = InfileFixtures::document([
             'type' => DocumentType::CreditAdvice,
-            'items' => [],
-            'grandTotal' => '150.00',
+            'items' => [$this->itemWithoutTax()],
             'phrases' => [],
         ]);
         $xpath = InfileFixtures::xpath($this->build($document));
 
         $this->assertSame('NABN', InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
-        $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:Item)'));
+        $this->assertSame('1', InfileFixtures::value($xpath, 'count(//dte:Item)'));
         $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:Impuesto)'));
-        $this->assertSame('150.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
+        $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:TotalImpuestos)'));
+        $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
     }
 
-    public function test_recibo_and_donation_receipt_without_items_keep_the_informed_total(): void
+    public function test_recibo_and_donation_receipt_with_items_keep_the_item_total(): void
     {
         foreach ([[DocumentType::Receipt, 4, 6], [DocumentType::DonationReceipt, 4, 4]] as [$type, $phraseType, $scenario]) {
             $document = InfileFixtures::document([
                 'type' => $type,
-                'items' => [],
-                'grandTotal' => '80.00',
+                'items' => [$this->itemWithoutTax()],
                 'phrases' => [new Phrase($phraseType, $scenario)],
             ]);
             $xpath = InfileFixtures::xpath($this->build($document));
 
             $this->assertSame($type->value, InfileFixtures::value($xpath, '//dte:DatosGenerales/@Tipo'));
-            $this->assertSame('80.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
+            $this->assertSame('224.00', InfileFixtures::value($xpath, '//dte:GranTotal'));
             $this->assertSame('0', InfileFixtures::value($xpath, 'count(//dte:Impuesto)'));
         }
     }
@@ -557,6 +551,24 @@ final class XmlBuilderTest extends TestCase
         );
 
         return $builder->build($document);
+    }
+
+    /**
+     * Los documentos se validan al construirse: el rechazo ocurre en `InfileFixtures::document()`.
+     *
+     * @param array<string, mixed> $overrides
+     */
+    private function assertDocumentRejected(array $overrides, string $fragment): void
+    {
+        try {
+            InfileFixtures::document($overrides);
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString($fragment, implode(' | ', $exception->errors()));
+
+            return;
+        }
+
+        $this->fail("Se esperaba un error de validación que contenga «{$fragment}».");
     }
 
     private function assertValidationError(Document $document, string $fragment): void

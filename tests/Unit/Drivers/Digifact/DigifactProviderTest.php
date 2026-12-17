@@ -214,8 +214,7 @@ final class DigifactProviderTest extends TestCase
 
             try {
                 $this->provider()->issue(DigifactFixtures::document($type, [
-                    'items' => $type->allowsWithoutItems() ? [] : [DigifactFixtures::item()],
-                    'grandTotal' => $type->allowsWithoutItems() ? '100.00' : null,
+                    'items' => [DigifactFixtures::item()],
                     'phrases' => [],
                 ]), DigifactFixtures::credentials());
             } catch (UnsupportedOperationException) {
@@ -267,20 +266,20 @@ final class DigifactProviderTest extends TestCase
         ]), DigifactFixtures::credentials());
     }
 
-    public function test_credit_advice_without_items_sends_the_informed_grand_total(): void
+    public function test_credit_advice_sends_items_without_tax_and_the_items_grand_total(): void
     {
         $this->fakeFlow();
 
         $this->provider()->issue(DigifactFixtures::document(DocumentType::CreditAdvice, [
-            'items' => [],
-            'grandTotal' => '150.00',
+            'items' => [$this->itemWithoutTax()],
         ]), DigifactFixtures::credentials());
 
         $body = $this->sentCertifyBody();
 
         $this->assertSame('NABN', $body['Header']['DocType']);
-        $this->assertSame([], $body['Items']);
-        $this->assertSame('150.00', $body['Totals']['GrandTotal']['InvoiceTotal']);
+        $this->assertCount(1, $body['Items']);
+        $this->assertNull($body['Items'][0]['Taxes']);
+        $this->assertSame('224.00', $body['Totals']['GrandTotal']['InvoiceTotal']);
     }
 
     public function test_receipt_sends_items_without_tax_and_its_receipt_phrase(): void

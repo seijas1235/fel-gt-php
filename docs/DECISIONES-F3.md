@@ -141,6 +141,20 @@ movió a `src/Catalogs/`. El punto «FPEQ y FCAP» de «No cubierto» queda supe
   (`FechaAnulacion`, `NITEmisorDocumentoAnular`); se usan los de los ejemplos. Duda.
 - Sin validar NC/ND vigentes ni plazo de 4 años (lo rechaza la SAT).
 
+## Revisión de diciembre de 2026 (primer consumidor: TechPOS)
+
+- **URLs por operación:** `InfileCredentials::$urls` (`unified`, `sign`, `certify`, `void`) fija una URL completa por
+  operación y tiene prioridad sobre `baseUrl` + `paths`; el firmador y el certificador están en hosts distintos. Se
+  validan con `Endpoint::urlErrors()` (https; http solo en pruebas hacia localhost/`.invalid`; sin credenciales, consulta
+  ni fragmento). `checkCredentials()` no exige URL base si hay `urls`.
+- **Anulación:** `VoidResult::$voidUuid` toma el `uuid` de la respuesta de anulación (null si falta);
+  `VoidRequest::$identifier` opcional sustituye a `ANUL-{uuid}` en la cabecera `Identificador`.
+- **XML certificado:** una respuesta exitosa sin `xml_certificado` lanza `InvalidResponseException` (no reintentable; el
+  documento pudo certificarse). Se acepta texto XML o base64 de un XML (en cuyo caso se decodifica); otra cosa es respuesta
+  inválida. Falta confirmar con Infile si el campo llega siempre como texto.
+- **Redondeo:** ver `docs/DECISIONES-F2.md`, «Redondeo por línea».
+- `CorrelativoInterno` y `CorreoEmisor` no se tocaron.
+
 ## Dudas abiertas
 
 1. Rutas reales de firma, certificación y proceso unificado de Infile, y cuerpo del unificado (SAT/Infile).

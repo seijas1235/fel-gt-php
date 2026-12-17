@@ -20,20 +20,40 @@ Primera versión preparada para publicación. Todavía no está en Packagist ni 
 - Documentación: README con estado de validación, SPEC de diseño, decisiones por fase y guía de uso como servicio
   independiente (`docs/SERVICIO-API.md`).
 - Archivos de publicación: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, flujo de CI con matriz
-  PHP 8.2/8.3/8.4 y Laravel 11/12, y plantillas de issues y de pull request.
+  PHP 8.2/8.3/8.4 y Laravel 11/12/13, y plantillas de issues y de pull request.
 
 ### Cambiado
 
+- **Laravel 13:** `illuminate/support`, `illuminate/http` y `orchestra/testbench` (^9|^10|^11) admiten Laravel 11, 12 y 13.
+  La suite pasa en Laravel 11.57, 12.77 y 13.48; la matriz de CI cubre las tres.
+- **Redondeo por línea por defecto** (`fel-gt.rounding` / `FEL_GT_ROUNDING`, `Rounding::PerLine`): cada línea a 2
+  decimales, `MontoGravable = round((P-D)/1.12, 2)`, `MontoImpuesto = round(MontoGravable x 0.12, 2)`, totales como
+  suma de líneas redondeadas. Sustituye el cálculo a 6 decimales con redondeo al final, que queda como
+  `Rounding::PerDocument`. Los importes de línea salen con 2 decimales en lugar de 6. Aplica a ambos drivers.
+- `TaxCalculator` recibe el modo de redondeo; `InfileProvider::fromConfig()` y `DigifactProvider::fromConfig()` aceptan
+  `?Rounding`.
 - Todos los tipos de documento exigen al menos un ítem (XSD SAT y `NUCSchema.json` de Digifact). Se retiran
   `DocumentType::allowsWithoutItems()` y el parámetro `Document::$grandTotal`: NABN, RECI y RDON sin ítems dejan
   de emitirse. Su total sale siempre de los ítems; los ítems pueden seguir sin impuesto (`withoutTax`).
 - Infile: `dte:TotalImpuestos` ya no se escribe vacío cuando el documento no tiene impuestos (el XSD exige al menos un `TotalImpuesto` si el elemento existe). Afecta a NABN, RECI, RDON, FPEQ y FCAP sin IVA.
+
+- `InfileCredentials::$urls`: URL completa por operación (`unified`, `sign`, `certify`, `void`) con prioridad sobre
+  `baseUrl` + `paths`, validada con `Endpoint` (hosts distintos para firmar, certificar y anular).
+- `VoidResult::$voidUuid`: UUID/autorización de la anulación devuelto por el certificador (Infile `uuid`, Digifact
+  `Autorizacion`); `null` si la respuesta no lo trae.
+- `VoidRequest::$identifier` y `effectiveIdentifier()`: identificador de idempotencia de la anulación del consumidor
+  (por defecto `ANUL-{uuid}`; lo usa Infile).
+- `IssueResult::$certifiedXml` en Infile: obligatorio en una respuesta exitosa; sin él se lanza la nueva
+  `InvalidResponseException`. `FakeProvider` devuelve un XML certificado ficticio y un `voidUuid` ficticio.
+- Pruebas de XSD para precios sin IVA incluido, ítem exento (Infile) y redondeo por línea con varias líneas.
 
 ### Limitaciones conocidas
 
 - No certificado ni validado contra Infile ni contra Digifact por sus autores originales.
 - Rutas de Infile para firma, certificación y proceso unificado por confirmar.
 - Anulación de Digifact (`CancelFelGT`) no verificada en el ambiente de pruebas.
+- Digifact no soporta ítems con IVA exento (unidad gravable 2): lanza `UnsupportedOperationException`
+  (representación en NUC por confirmar, `docs/DECISIONES-F4.md` punto 8).
 - Sin contingencia, sin XSD oficial y sin consulta de NIT o CUI en el certificador.
 
 ## Pendiente antes de publicar

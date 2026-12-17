@@ -53,7 +53,7 @@ Lea esta sección antes de usar el paquete.
 
 ## Instalación
 
-**Requisitos:** PHP 8.2 o superior, extensiones `bcmath`, `dom` y `json`, Laravel 11 o 12.
+**Requisitos:** PHP 8.2 o superior, extensiones `bcmath`, `dom` y `json`, Laravel 11, 12 o 13 (probado con 11.57, 12.77 y 13.48; Laravel 13 exige PHP 8.3 o superior).
 
 El paquete todavía no está publicado en Packagist. Cuando se publique:
 
@@ -104,6 +104,23 @@ $credentials = new DigifactCredentials(
     environment: Environment::Test,
     baseUrl: 'https://testnucgt.digifact.com/api/',   // opcional
     paths: ['certify' => '/v2/transform/nuc_json'],   // opcional
+);
+```
+
+**URLs completas por operación (Infile).** El firmador y el certificador de Infile pueden estar en hosts
+distintos. `InfileCredentials` acepta `urls`, un mapa `unified`, `sign`, `certify`, `void` → URL completa, que tiene
+prioridad sobre `baseUrl` + `paths` (lo que no se indique cae a ellos). Se validan igual que la URL base: https
+(http solo en pruebas hacia `localhost` o `.invalid`) y sin credenciales embebidas.
+
+```php
+$credentials = new InfileCredentials(
+    user: $user, signingKey: $signingKey, apiKey: $apiKey, identifier: $identifier,
+    environment: Environment::Test,
+    urls: [
+        'sign' => 'https://firmador.example.com/firma',
+        'certify' => 'https://certificador.example.com/fel/certificacion/v2',
+        'void' => 'https://certificador.example.com/fel/anulacion/v2/dte/',
+    ],
 );
 ```
 
@@ -158,10 +175,23 @@ use TechPos\FelGt\Facades\FelGt;
 
 $result = FelGt::driver('infile')->issue($document, $credentials);
 
-$result->uuid;     // autorización del certificador
+$result->uuid;         // autorización del certificador
 $result->series;
 $result->number;
+$result->certifiedXml; // XML certificado decodificado (para libros de IVA)
 ```
+
+Infile: si una respuesta exitosa no trae `xml_certificado`, el driver lanza `InvalidResponseException` (el
+documento pudo quedar certificado: consultarlo antes de reintentar). Digifact siempre entrega el XML al certificar
+(`FORMAT=XML`); sin XML la respuesta se trata como rechazo. `FakeProvider` devuelve un XML certificado ficticio con
+`dte:Totales/dte:GranTotal`, `TotalImpuesto NombreCorto="IVA"`, certificación y firma ficticias.
+
+**Redondeo.** Por defecto (`FEL_GT_ROUNDING=per_line`) cada línea se redondea a 2 decimales
+(`MontoGravable = round((P−D)/1.12, 2)`, `MontoImpuesto = round(MontoGravable × 0.12, 2)`) y los totales suman las
+líneas ya redondeadas; dos líneas de 1.00 con IVA incluido dan IVA 0.22 y una línea de 122.00 da 13.07. Con
+`per_document` las líneas conservan 6 decimales y solo los totales se redondean (ver `docs/DECISIONES-F2.md`). Se
+admiten ítems exentos (unidad gravable 2) en Infile y precios sin IVA incluido (`PricePolicy::VatExcluded`) en ambos
+drivers; Digifact todavía no soporta ítems exentos.
 
 Anular un documento (Infile necesita los datos del DTE original):
 
@@ -176,9 +206,13 @@ $result = FelGt::driver('infile')->void(
         issuerTaxId: '1234567-9',
         receiverId: '7654321-8',
         originIssuedAt: $originalIssuedAt,
+        identifier: 'ANUL-EMPRESA-7-DOC-15', // opcional: idempotencia propia; por defecto ANUL-{uuid} (Infile)
     ),
     $credentials,
 );
+
+$result->uuid;     // UUID del documento original
+$result->voidUuid; // UUID/autorización de la anulación que devuelve el certificador (null si no lo trae)
 ```
 
 Consultar el estado (Digifact; Infile no ofrece consulta por UUID):
@@ -224,8 +258,8 @@ se calcula siempre desde los ítems (no hay total informado sin ítems).
   El estado `Voided` no se lee de `GetDocument`. En producción la certificación exige firma electrónica del emisor,
   que el driver todavía no realiza (`docs/DECISIONES-F4.md`).
 - **Contingencia no implementada:** no hay flujo de contingencia ni de `NumeroAcceso`.
-- **Escala de importes por validar con contador:** líneas a 6 decimales y totales a 2. Hay una discrepancia con
-  las reglas de referencia en el cálculo de la base gravable.
+- **Redondeo:** por defecto por línea a 2 decimales (como la SAT y el emisor actual de TechPOS); el modo
+  `per_document` (6 decimales por línea) sigue disponible. Verificar con el contador de cada consumidor.
 - **Sin XSD oficial:** el XML de Infile no se valida contra XSD. Los namespaces de los complementos y de
   `GTAnulacionDocumento` están por verificar.
 - **RDON sin `TipoPersoneria`:** la regla exige ese dato y el DTO no lo tiene. Pendiente de decisión.

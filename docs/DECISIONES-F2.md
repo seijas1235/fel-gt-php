@@ -16,7 +16,8 @@ o con el certificador antes de usarse en producción.
 
 - Todo importe es cadena decimal con bcmath. Operaciones internas a 20 decimales.
 - Redondeo medio lejos de cero (en negativos, «medio hacia arriba» en valor absoluto).
-- Escala de línea 6 decimales; escala de totales 2 decimales (`Money::LINE_SCALE`, `Money::TOTAL_SCALE`).
+- Escala de línea 6 decimales; escala de totales 2 decimales (`Money::LINE_SCALE`, `Money::TOTAL_SCALE`). Ver
+  «Redondeo por línea» más abajo: desde la revisión de diciembre de 2026 la escala de línea por defecto es 2.
 - Por defecto el precio unitario **incluye** IVA (`PricePolicy::VatIncluded`). Es una suposición de
   uso de punto de venta; por verificar con la aplicación anfitriona.
 
@@ -31,6 +32,26 @@ o con el certificador antes de usarse en producción.
 - Descuento antes de impuestos en ambas políticas. Descuento mayor que el bruto: error de validación.
 - En el documento, totales por impuesto agrupados por `NombreCorto`, redondeados a 2.
 - Calculadoras especiales (exportación, donación, especial) quedan fuera de F2.
+
+## Redondeo por línea (modo por defecto)
+
+- **Decisión (orquestador, 2026-12-17):** `Rounding::PerLine` es el modo por defecto, configurable con
+  `fel-gt.rounding` (`per_line` | `per_document`, variable `FEL_GT_ROUNDING`) o pasando el enum a `TaxCalculator`.
+- **Razón:** R 2.7.6 #2 y 2.7.9 #1 (`docs/HALLAZGOS-REGLAS-FEL.md` punto 8) prescriben
+  `MontoGravable = round(base neta / 1.12, 2)` y `MontoImpuesto = round(MontoGravable x 12 %, 2)` por línea, y el
+  emisor actual de TechPOS, que certifica en producción, redondea por línea. Con redondeo al final, varias líneas
+  pequeñas dan un IVA distinto del que suma la SAT (10 líneas de 1.00: 1.07 frente a 1.10 por línea).
+- **Cálculo `per_line`:** bruto, descuento y neto a 2 decimales; con IVA incluido base = `round(neto / 1.12, 2)` e
+  impuesto = `round(base x tasa, 2)` (ya no es el remanente: base + impuesto puede diferir 1 centavo del neto, dentro de
+  la tolerancia de R 4.3.6); con IVA excluido impuesto = `round(base x tasa, 2)`. Impuestos por unidad a 2 decimales. Los
+  totales por impuesto y el `GranTotal` suman valores de línea ya redondeados.
+- **Ejemplos verificados en pruebas:** dos líneas de 1.00 con IVA incluido → IVA 0.11 + 0.11 = 0.22; una línea de
+  122.00 → base 108.93, IVA 13.07.
+- **`per_document`:** el comportamiento anterior (líneas a 6 decimales, impuesto como remanente, totales a 2), conservado
+  como modo alterno; sus pruebas se mantienen en `TaxCalculatorTest` (que ahora fija ese modo en `setUp`).
+- Ítems exentos (unidad 2, IVA 0) y precios sin IVA incluido (`PricePolicy::VatExcluded`) funcionan en ambos modos y
+  están cubiertos por pruebas del calculador, del XML de Infile y del XSD; el driver Digifact valida precios sin IVA
+  contra `NUCSchema.json` pero no admite exentos (`docs/DECISIONES-F4.md`).
 
 ## Enums y valores provisionales
 

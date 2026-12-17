@@ -253,6 +253,18 @@ Hallazgos del esquema:
 Defectos corregidos en el driver: ninguno (el esquema no mostró campos faltantes, tipos ni enumeraciones
 incorrectos en los casos cubiertos).
 
+## Revisión de diciembre de 2026 (primer consumidor: TechPOS)
+
+- **UUID de anulación:** `VoidResult::$voidUuid` toma `Autorizacion` de la respuesta de `CancelFelGT` (null si falta).
+  `VoidRequest::$identifier` no se usa en Digifact (su anulación no lleva identificador de idempotencia).
+- **XML certificado:** Digifact responde con `responseData1` (base64) al certificar con `FORMAT=XML`; el driver lo
+  decodifica en `IssueResult::$certifiedXml`. Sin XML la respuesta es un rechazo. No hay diferencia con Infile para el
+  consumidor salvo el tipo de excepción (aquí `RejectedByCertifierException`).
+- **Redondeo:** ver `docs/DECISIONES-F2.md`. El modo por línea cambia `TaxableAmount`, `Amount` y `TotalItem` a 2
+  decimales; `Qty` y `Price` siguen a 6 y `Discounts` usa el descuento de línea redondeado. Validado contra `NUCSchema.json`.
+- **Precios sin IVA incluido** (`PricePolicy::VatExcluded`): cubiertos por prueba contra `NUCSchema.json`. **Ítems con IVA
+  exento: siguen sin soporte** (`UnsupportedOperationException`): falta confirmar su representación en NUC (duda 8).
+
 ## Pendientes fuera de F4
 
 - Parte A de F3 (ítems sin impuesto): resuelta con `Item::$withoutTax` y `DocumentType::allowsItemsWithoutTax()`.

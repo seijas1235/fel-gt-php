@@ -20,14 +20,11 @@ use TechPos\FelGt\Support\Redactor;
 /**
  * Convierte las respuestas HTTP de Digifact en resultados o excepciones tipadas.
  *
- * Las claves de respuesta se leen sin distinguir mayúsculas (el portal y producción no coinciden,
- * docs/HALLAZGOS-REGLAS-FEL.md y la nota de kakaw en docs/DECISIONES-F4.md).
+ * La lectura de respuestas admite variaciones de mayúsculas en las claves de Digifact.
  */
 final class DigifactResponseParser
 {
-    /**
-     * Código de Digifact para «referencia ya enviada a certificar» (AL, DigifactClient::isDuplicateReference).
-     */
+    /** Código de Digifact para una referencia ya enviada a certificar. */
     private const DUPLICATE_CODE = '9022';
     private const DUPLICATE_GLOBAL_CODE = 'BUS-003';
     private const DUPLICATE_MESSAGE = 'ENVIADA A CERTIFICAR';

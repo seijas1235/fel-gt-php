@@ -27,12 +27,8 @@ use TechPos\FelGt\Tax\TaxCalculator;
 /**
  * Driver Digifact (NUC JSON, sin firma local).
  *
- * - issue(): certifica FACT, FCAM, FESP, NCRE y NDEB con IVA afecto. FPEQ, FCAP, NABN, RECI y RDON
- *   quedan fuera de F4 (ver docs/DECISIONES-F4.md); FCAP no lo soporta Digifact.
- * - void(): `CancelFelGT`. Sin verificar en el ambiente de pruebas (kakaw).
- * - find(): `GetDocument`; sin XML el documento se informa como no encontrado.
- * - creditNoteTotal(): `cert/ncredtotal`; fuera del contrato `Provider`, es operación propia del driver.
- * - checkCredentials(): hace login (con caché por emisor) y devuelve true si Digifact entrega token.
+ * `creditNoteTotal()` es una operación específica de Digifact. La anulación con
+ * `CancelFelGT` sigue pendiente de confirmar con un emisor de pruebas.
  *
  * Autenticación por emisor: cada llamada lleva sus credenciales y el token se guarda por NIT, usuario
  * y ambiente. No hay estado global.
@@ -43,7 +39,6 @@ final class DigifactProvider implements Provider
 
     /**
      * Tipos con soporte en Digifact (IVA afecto, o sin impuesto en FPEQ, NABN y RECI).
-     * RDON queda fuera hasta tener el dato de personería (docs/DECISIONES-F4.md).
      *
      * @var list<DocumentType>
      */
@@ -184,7 +179,7 @@ final class DigifactProvider implements Provider
     private function assertSupported(DocumentType $type): void
     {
         if (!$this->supports($type)) {
-            throw new UnsupportedOperationException("Digifact no soporta el tipo de documento {$type->value} en F4.");
+            throw new UnsupportedOperationException("Digifact no soporta el tipo de documento {$type->value}.");
         }
     }
 

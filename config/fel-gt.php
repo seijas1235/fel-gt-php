@@ -68,11 +68,11 @@ return [
                 'pruebas' => 'https://testnucgt.digifact.com/api/',
                 'produccion' => 'https://nucgt.digifact.com/gt.com.apinuc/api/',
             ],
-            // Rutas relativas a la URL base (docs/DECISIONES-F4.md). Cada llamada puede sustituirlas con DigifactCredentials::$paths.
+            // Cada llamada puede sustituir estas rutas con DigifactCredentials::$paths.
             'paths' => [
                 'login' => '/login/get_token',              // POST, JSON {Username, Password}
                 'certify' => '/v2/transform/nuc_json',      // POST, JSON NUC (el XML usa v2/transform/nuc)
-                'void' => '/CancelFelGT',                   // POST (sin verificar en pruebas: ver DECISIONES-F4)
+                'void' => '/CancelFelGT',                   // POST; pendiente de validar con un emisor de pruebas.
                 'document' => '/GetDocument',               // GET, consulta por AUTHNUMBER
                 'credit_note_total' => '/cert/ncredtotal',  // POST, nota de credito total
             ],

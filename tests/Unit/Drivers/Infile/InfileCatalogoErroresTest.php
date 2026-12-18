@@ -13,13 +13,8 @@ use TechPos\FelGt\Exceptions\RejectedByCertifierException;
 use TechPos\FelGt\Exceptions\ServiceUnavailableException;
 
 /**
- * Escenarios de error del catálogo de códigos de Infile (ERROR_401 a ERROR_602) simulados con
- * Http::fake. Los escenarios se redactaron aquí con la estructura de TechPOS; no se copió el
- * código ni el texto de la fuente (rodmarzavala/infile-php, MIT, ver NOTICE).
- *
- * Lo que el driver hace hoy se verifica con pruebas normales. Los códigos que el catálogo
- * distingue y el driver aún no distingue se marcan como incompletos, con su motivo, para que
- * queden visibles en la salida de PHPUnit (ver docs/DECISIONES-F3.md, sección de catálogo).
+ * Escenarios de transporte y rechazo simulados con Http::fake. Las respuestas
+ * de negocio usan el formato de Infile con mensajes ficticios.
  */
 final class InfileCatalogoErroresTest extends TestCase
 {
@@ -33,18 +28,18 @@ final class InfileCatalogoErroresTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function rechazo(string $codigo, string $mensaje): array
+    private function rechazo(string $mensaje): array
     {
         return [
             'resultado' => false,
-            'descripcion' => "{$codigo}: rechazo del certificador (ficticio)",
+            'descripcion' => 'Rechazo simulado para las pruebas del driver',
             'descripcion_errores' => [['mensaje_error' => $mensaje]],
         ];
     }
 
-    public function test_error_401_credenciales_invalidas_es_error_de_autenticacion_sin_reintento(): void
+    public function test_http_401_es_error_de_autenticacion_sin_reintento(): void
     {
-        Http::fake([self::UNIFIED => Http::response($this->rechazo('ERROR_401', 'Credenciales inválidas (ficticio)'), 401)]);
+        Http::fake([self::UNIFIED => Http::response($this->rechazo('La credencial de prueba fue rechazada'), 401)]);
 
         $this->expectException(AuthenticationException::class);
 
@@ -55,9 +50,9 @@ final class InfileCatalogoErroresTest extends TestCase
         }
     }
 
-    public function test_error_403_permisos_insuficientes_es_error_de_autenticacion_sin_reintento(): void
+    public function test_http_403_es_error_de_autenticacion_sin_reintento(): void
     {
-        Http::fake([self::UNIFIED => Http::response($this->rechazo('ERROR_403', 'Usuario sin permiso (ficticio)'), 403)]);
+        Http::fake([self::UNIFIED => Http::response($this->rechazo('Operación denegada en la simulación'), 403)]);
 
         $this->expectException(AuthenticationException::class);
 
@@ -68,7 +63,7 @@ final class InfileCatalogoErroresTest extends TestCase
         }
     }
 
-    public function test_error_601_falla_dos_veces_y_luego_exito_reenvia_el_mismo_identificador(): void
+    public function test_http_500_dos_veces_y_luego_exito_reenvia_el_mismo_identificador(): void
     {
         Http::fake([
             self::UNIFIED => Http::sequence()
@@ -81,10 +76,10 @@ final class InfileCatalogoErroresTest extends TestCase
 
         $this->assertSame('00000000-0000-4000-8000-000000000001', $result->uuid);
         Http::assertSentCount(3);
-        Http::assertSent(fn ($request): bool => $request->hasHeader('Identificador', 'TEST-0001'));
+        Http::assertNotSent(fn ($request): bool => !$request->hasHeader('Identificador', 'TEST-0001'));
     }
 
-    public function test_error_602_falla_definitiva_tras_agotar_reintentos_sin_filtrar_secretos(): void
+    public function test_http_503_agota_reintentos_sin_filtrar_secretos(): void
     {
         Http::fake([
             self::UNIFIED => Http::response([
@@ -102,10 +97,10 @@ final class InfileCatalogoErroresTest extends TestCase
         }
     }
 
-    public function test_error_501_xml_no_valido_se_informa_con_los_mensajes_del_certificador(): void
+    public function test_xml_no_valido_se_informa_con_los_mensajes_del_certificador(): void
     {
         Http::fake([
-            self::UNIFIED => Http::response($this->rechazo('ERROR_501', 'Elemento Totales fuera de orden (ficticio)'), 200),
+            self::UNIFIED => Http::response($this->rechazo('Elemento Totales fuera de orden (ficticio)'), 200),
         ]);
 
         try {
@@ -118,13 +113,13 @@ final class InfileCatalogoErroresTest extends TestCase
         }
     }
 
-    public function test_error_502_firma_invalida_se_informa_y_enmascara_el_secreto_del_eco(): void
+    public function test_firma_invalida_se_informa_y_enmascara_el_secreto_del_eco(): void
     {
         Http::fake([
             self::UNIFIED => Http::response([
                 'resultado' => false,
                 'descripcion' => 'Firma inválida',
-                'descripcion_errores' => [['mensaje_error' => 'ERROR_502 llave=' . InfileFixtures::SIGNING_KEY]],
+                'descripcion_errores' => [['mensaje_error' => 'Firma rechazada, llave=' . InfileFixtures::SIGNING_KEY]],
             ], 200),
         ]);
 
@@ -138,23 +133,23 @@ final class InfileCatalogoErroresTest extends TestCase
         }
     }
 
-    public function test_error_471_nit_receptor_inexistente_se_informa_como_rechazo_sin_reintento(): void
+    public function test_nit_receptor_rechazado_se_informa_sin_reintento(): void
     {
-        $this->assertRechazoSinReintento('ERROR_471', 'NIT del receptor no existe (ficticio)');
+        $this->assertRechazoSinReintento('La simulación no reconoce el NIT del receptor');
     }
 
-    public function test_error_472_nit_emisor_no_habilitado_se_informa_como_rechazo_sin_reintento(): void
+    public function test_nit_emisor_rechazado_se_informa_sin_reintento(): void
     {
-        $this->assertRechazoSinReintento('ERROR_472', 'NIT del emisor no habilitado (ficticio)');
+        $this->assertRechazoSinReintento('El emisor de la prueba carece de habilitación');
     }
 
-    private function assertRechazoSinReintento(string $codigo, string $mensaje): void
+    private function assertRechazoSinReintento(string $mensaje): void
     {
-        Http::fake([self::UNIFIED => Http::response($this->rechazo($codigo, $mensaje), 200)]);
+        Http::fake([self::UNIFIED => Http::response($this->rechazo($mensaje), 200)]);
 
         try {
             $this->provider(['retries' => 2])->issue(InfileFixtures::document(), InfileFixtures::credentials());
-            $this->fail("Se esperaba RejectedByCertifierException para {$codigo}.");
+            $this->fail('Se esperaba RejectedByCertifierException.');
         } catch (RejectedByCertifierException $exception) {
             $this->assertStringContainsString($mensaje, $exception->getMessage());
         }
@@ -162,27 +157,26 @@ final class InfileCatalogoErroresTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    public function test_error_429_limite_diario_debe_ser_limite_diario_y_no_rechazo_generico(): void
+    public function test_distincion_de_limite_diario(): void
     {
         $this->markTestIncomplete(
-            'Pendiente: el driver Infile no distingue ERROR_429 (límite diario de 2,000). Hoy lo trata como '
-            . 'RejectedByCertifierException por ser HTTP 4xx. Ver docs/DECISIONES-F3.md.'
+            'Pendiente de confirmar con Infile cómo comunica un límite diario. '
+            . 'El driver trata HTTP 429 como rechazo genérico.'
         );
     }
 
-    public function test_error_503_duplicado_debe_devolver_el_uuid_original(): void
+    public function test_recuperacion_del_uuid_ante_identificador_repetido(): void
     {
         $this->markTestIncomplete(
-            'Pendiente: el catálogo indica devolver el UUID original ante duplicado (idempotencia). El driver '
-            . 'lo trata como rechazo. Ver docs/DECISIONES-F3.md.'
+            'Pendiente de verificar en pruebas la recuperación del UUID mediante el mismo Identificador.'
         );
     }
 
     public function test_codigo_en_el_cuerpo_con_http_200_debe_mapearse_a_su_excepcion(): void
     {
         $this->markTestIncomplete(
-            'Pendiente: el driver no lee un campo «codigo» en el cuerpo (solo HTTP y «resultado»). Si Infile '
-            . 'devuelve ERROR_401 o ERROR_429 con HTTP 200, hoy se trata como rechazo genérico. Ver docs/DECISIONES-F3.md.'
+            'Pendiente de confirmar con Infile si existe un campo de código estable en rechazos con HTTP 200. '
+            . 'El driver interpreta HTTP y resultado.'
         );
     }
 

@@ -1,43 +1,28 @@
-seijas1235/fel-gt-php
-Copyright (c) 2026 Gustavo Seijas (Technovation, technovation.com.gt). Licencia MIT (ver LICENSE).
+Esquemas externos de la librería PHP multicertificador para FEL Guatemala
 
-Este paquete es una implementación propia. Su diseño se informó estudiando la
-lógica (armado de documentos, catálogos, autenticación, certificación,
-anulación, manejo de errores) de los siguientes proyectos de código abierto,
-todos con licencia MIT. Se aprendió su lógica y se reescribió con otra
-estructura; no se copió código literal salvo lo registrado abajo.
+SAT de Guatemala · GT_Documento-0.2.0.xsd
+Se incluye para las pruebas de XML de INFILE, íntegro según el repositorio
+oficial de SAT, revisión 3bbd78064708079cebd5180ba9d6f847d542879b.
+https://github.com/fel-sat-gob-gt/cat/blob/3bbd78064708079cebd5180ba9d6f847d542879b/xsd/GT_Documento-0.2.0.xsd
+GNU GPL v3. Texto completo en tests/Fixtures/xsd/LICENSE-SAT-GPL-3.0.txt.
+La copia histórica incorporada el 17 de diciembre de 2026 (d5c65bc) ya
+traía la ubicación del import de firma XML cambiada a una ruta relativa.
 
-1. schoolaid/fel - Autor: schoolaid
-   https://github.com/schoolaid/fel - Licencia MIT
-2. rodmarzavala/infile-php - Autor: Rodmar Zavala (c) 2024
-   https://github.com/rodmarzavala/infile-php - Licencia MIT
-3. aalonzolu/digifact - Autor: AALONZOLU
-   https://github.com/aalonzolu/digifact - Licencia MIT
-4. waguilar33/kakaw - Autor: Will Aguilar
-   https://github.com/Waguilar33/kakaw - Licencia MIT
+W3C e Internet Society · xmldsig-core-schema.xsd
+Se incluye para resolver localmente el import de firma XML del XSD de SAT.
+Original de la recomendación XML Signature del 12 de febrero de 2002.
+https://www.w3.org/TR/2002/REC-xmldsig-core-20020212/xmldsig-core-schema.xsd
+Copyright 2001 The Internet Society y W3C. El archivo conserva su aviso.
+Licencia W3C Software de 1998. Texto completo en
+tests/Fixtures/xsd/LICENSE-W3C-1998.html.
+La copia histórica incorporada el 17 de diciembre de 2026 (d5c65bc) ya
+traía cambios de formato y omitía la declaración XML y el DOCTYPE del original.
 
-Código copiado literalmente
----------------------------
-Archivos copiados sin cambios (ver tests/Fixtures/xsd/README.md):
-
-- tests/Fixtures/xsd/GT_Documento-0.2.0.xsd
-  Origen: schoolaid/fel, tests/Fixtures/sat/GT_Documento-0.2.0.xsd.
-  Autor del repositorio de origen: schoolaid. Copyright (c) del proyecto de origen,
-  licencia MIT (https://github.com/schoolaid/fel). El texto del esquema es un documento
-  de la SAT de Guatemala; la licencia MIT del repositorio de origen no lo declara
-  expresamente. Se usa sólo para pruebas. Pendiente de cotejo con la versión oficial.
-- tests/Fixtures/xsd/xmldsig-core-schema.xsd
-  Origen: schoolaid/fel, tests/Fixtures/sat/xmldsig-core-schema.xsd. Esquema del W3C
-  (XML Signature), importado por el anterior.
-
-Referencia sin copia de texto:
-
-- Códigos ERROR_401 a ERROR_602 de spec/errors.json de rodmarzavala/infile-php
-  (Copyright (c) 2024 Rodmar Zavala, licencia MIT, https://github.com/rodmarzavala/infile-php).
-  Sólo se toman los códigos como referencia para las pruebas de
-  tests/Unit/Drivers/Infile/InfileCatalogoErroresTest.php; los textos y los escenarios son propios.
-
-Si en una fase futura se copia código literal de alguno de los proyectos anteriores,
-debe registrarse aquí: archivo de destino, archivo y commit de origen, autor y el aviso
-de copyright y de licencia MIT original del proyecto, que debe conservarse junto al
-fragmento copiado.
+Digifact · NUCSchema.json y NUCSchema.xsd para Guatemala
+https://documentacion.digifact.com/gt/nuc/esquemas
+La suite de Digifact descarga NUCSchema.json directamente del portal oficial.
+https://documentacion.digifact.com/schemas/gt/NUCSchema.json
+Esquema XML oficial de Digifact.
+https://documentacion.digifact.com/schemas/gt/NUCSchema.xsd
+El portal ofrece los esquemas para validación local. No se identificó una
+autorización expresa de redistribución. El formato de las pruebas es JSON.

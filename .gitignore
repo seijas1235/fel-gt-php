@@ -1,4 +1,6 @@
 /vendor/
+/.internal-docs/
+/tests/Fixtures/schemas/
 /node_modules/
 /.phpunit.cache/
 .phpunit.result.cache

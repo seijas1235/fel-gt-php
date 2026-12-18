@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-17
+
 ### Cambiado
 
 - **Incompatible:** el paquete pasa a llamarse `technovation/fel-gt-php` y el namespace de `TechPos\FelGt` a
@@ -47,5 +49,6 @@ Primera versión pública de la librería PHP multicertificador para FEL Guatema
 
 Consulta el [estado de las integraciones y las limitaciones por certificador](docs/ESTADO-Y-LIMITACIONES.md).
 
-[Sin publicar]: https://github.com/seijas1235/fel-gt-php/compare/v0.1.0...HEAD
+[Sin publicar]: https://github.com/seijas1235/fel-gt-php/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/seijas1235/fel-gt-php/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/seijas1235/fel-gt-php/tree/v0.1.0

@@ -25,7 +25,7 @@ use TechPos\FelGt\Tests\Unit\Drivers\Digifact\DigifactFixtures;
 /**
  * Valida el JSON NUC que arma DigifactJsonBuilder contra el esquema oficial de Digifact.
  *
- * Ejecuta php tests/Schema/download-schemas.php --nuc para preparar el esquema local.
+ * Ejecute php tests/Schema/download-schemas.php --nuc para preparar el esquema local.
  * FEL_GT_NUC_SCHEMA_JSON permite seleccionar otra copia oficial.
  */
 final class DigifactNucSchemaTest extends TestCase
@@ -240,7 +240,7 @@ final class DigifactNucSchemaTest extends TestCase
 
         if (!is_file($path)) {
             $this->markTestSkipped(
-                'Ejecuta php tests/Schema/download-schemas.php --nuc o configura ' . self::SCHEMA_ENV . '.'
+                'Ejecute php tests/Schema/download-schemas.php --nuc o configure ' . self::SCHEMA_ENV . '.'
             );
         }
 

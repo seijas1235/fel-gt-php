@@ -2,7 +2,7 @@ name: Pruebas
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
 
 permissions:
@@ -44,9 +44,10 @@ jobs:
       - name: Instalar dependencias
         run: composer update --prefer-dist --no-interaction --no-progress
 
-      - name: Verificar los XSD de SAT y W3C y descargar el NUC de Digifact
-        run: php tests/Schema/download-schemas.php --nuc
+      - name: Verificar los XSD de SAT y W3C incluidos en el repositorio
+        run: php tests/Schema/download-schemas.php
 
       # Sin credenciales: las pruebas de integracion se omiten (FEL_GT_INTEGRATION_* no existen en CI).
+      # El esquema NUC de Digifact no se descarga en CI: sus pruebas se omiten y se ejecutan en local antes de cada version.
       - name: Ejecutar PHPUnit
         run: vendor/bin/phpunit

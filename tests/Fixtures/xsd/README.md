@@ -10,7 +10,7 @@ Signature del XSD de SAT se resuelve desde el archivo local de W3C.
 | `xmldsig-core-schema.xsd` | XML Signature de febrero de 2002, XSD revisión 1.1 | [Archivo original de W3C](https://www.w3.org/TR/2002/REC-xmldsig-core-20020212/xmldsig-core-schema.xsd) · [W3C Software License de 1998](LICENSE-W3C-1998.html). |
 | `NUCSchema.json` | JSON Schema draft-04, documentación NUC Guatemala v2.0.3 | [Digifact](https://documentacion.digifact.com/gt/nuc/esquemas) ofrece la descarga para validación local. La redistribución requiere confirmar sus términos. |
 
-Desde la raíz, ejecuta estos comandos para verificar las huellas de SAT y W3C
+Desde la raíz, ejecute estos comandos para verificar las huellas de SAT y W3C
 y preparar también el esquema JSON de Digifact. El paso de descarga usa cURL
 de PHP y guarda el NUC en `tests/Fixtures/schemas/`, fuera de Git.
 
@@ -19,10 +19,10 @@ php tests/Schema/download-schemas.php --nuc
 vendor/bin/phpunit --testsuite Schema
 ```
 
-Sin `--nuc`, el comando solo comprueba los XSD incluidos y puede ejecutarse
-sin red. Para probar otra descarga oficial del NUC JSON, apunta
+La integración continua no descarga el NUC; sus pruebas se omiten allí. Sin `--nuc`, el comando solo comprueba los XSD incluidos y puede ejecutarse
+sin red. Para probar otra descarga oficial del NUC JSON, apunte
 `FEL_GT_NUC_SCHEMA_JSON` a su ruta local. La suite NUC se omite si el archivo
 seleccionado está ausente. El XSD de Digifact corresponde a su formato XML.
 
-Consulta [NOTICE](../../../NOTICE) para los avisos de licencia y procedencia.
+Consulte [NOTICE](../../../NOTICE) para los avisos de licencia y procedencia.
 Las huellas SHA-256 que usa la suite están en el [script de verificación y descarga](../../Schema/download-schemas.php).

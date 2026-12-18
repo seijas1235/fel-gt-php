@@ -15,11 +15,11 @@ use TechPos\FelGt\Support\Nit;
 /**
  * Cliente HTTP de Infile. Cada llamada recibe sus credenciales; no hay estado entre emisores.
  *
- * Cabeceras de autenticación (las de TechPOS): `Usuario`, `Llave` (llave API) e `Identificador`.
+ * Cabeceras de autenticación: `Usuario`, `Llave` (llave API) e `Identificador`.
  * La firma usa el cuerpo JSON con `llave` (llave de firma) y `alias` (usuario).
  *
  * Reintentos: solo ante error de conexión o 5xx, hasta `retries` veces, con la misma
- * `Identificador` (Infile lo usa como clave de idempotencia durante 24 h, M p.11). Infile no usa
+ * `Identificador` (Infile lo usa como clave de idempotencia durante 24 h, manual de consumo p. 11). Infile no usa
  * token, así que un 401 es credencial inválida y no se reintenta.
  */
 final class InfileClient

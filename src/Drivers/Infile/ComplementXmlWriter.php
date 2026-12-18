@@ -37,7 +37,7 @@ final class ComplementXmlWriter
     private const URI_NOTES = 'http://www.sat.gob.gt/fel/notas.xsd';
 
     /**
-     * Incoterms de la tabla oficial (R p.82). ZZZ = «Otros, especificar en la transmisión electrónica».
+     * Incoterms de la tabla oficial de la SAT. ZZZ = «Otros, especificar en la transmisión electrónica».
      */
     public const INCOTERMS = ['EXW', 'FCA', 'FAS', 'FOB', 'CFR', 'CIF', 'CPT', 'CIP', 'DDP', 'DAP', 'DAT', 'ZZZ'];
 

@@ -33,7 +33,7 @@ final class PhraseRules
     ];
 
     /**
-     * Frase concreta requerida por tipo de documento (matriz R p.28): FPEQ y FCAP llevan 3/1
+     * Frase concreta requerida por tipo de documento según la normativa FEL de la SAT: FPEQ y FCAP llevan 3/1
      * («no genera derecho a crédito fiscal del IVA»).
      *
      * @var array<string, list<array{int, int}>>

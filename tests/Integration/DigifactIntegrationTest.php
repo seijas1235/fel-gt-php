@@ -16,8 +16,7 @@ use TechPos\FelGt\FelGtManager;
  *
  * Variables requeridas: FEL_GT_INTEGRATION_DIGIFACT_NIT, _USER y _PASSWORD. Opcional:
  * FEL_GT_INTEGRATION_DIGIFACT_BASE_URL (si no, la URL oficial de pruebas de config/fel-gt.php).
- * La anulacion (CancelFelGT) no esta verificada en el ambiente de pruebas (docs/DECISIONES-F4.md):
- * si esta prueba falla en la anulacion, el fallo es informativo y no un defecto del emisor de prueba.
+ * La anulación mediante CancelFelGT sigue pendiente de confirmación con un emisor de pruebas.
  */
 final class DigifactIntegrationTest extends FelIntegrationTestCase
 {

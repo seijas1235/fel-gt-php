@@ -9,18 +9,13 @@ use TechPos\FelGt\Data\Phrase;
 use TechPos\FelGt\Enums\DocumentType;
 
 /**
- * Validación local de frases por tipo de documento (docs/HALLAZGOS-REGLAS-FEL.md, 1.1 y 1.2).
- *
- * Es parte del núcleo: lo comparten los drivers Infile y Digifact.
- *
- * Solo se comprueban las frases requeridas, las restricciones explícitas de escenario y las
- * exigidas por el complemento de exportación. Las frases opcionales y las marcadas como «0» en
- * la matriz no se rechazan: esa lectura queda pendiente (docs/DECISIONES-F3.md, duda 12).
+ * Valida frases obligatorias, restricciones explícitas de escenario y la frase de exportación.
+ * Las frases opcionales quedan sujetas a la validación del certificador.
  */
 final class PhraseRules
 {
     /**
-     * Tipo de frase requerido por tipo de documento (matriz R p.28, valor 1).
+     * Tipo de frase requerido por tipo de documento (Reglas y Validaciones FEL 1.7.1, p. 28).
      *
      * @var array<string, list<int>>
      */
@@ -49,12 +44,12 @@ final class PhraseRules
     ];
 
     /**
-     * Escenarios permitidos del tipo 4 en recibos (regla 2.6.6 #11, R p.30).
+     * Escenarios permitidos del tipo 4 en recibos (regla FEL 2.6.6, numeral 11).
      */
     private const RECEIPT_EXEMPT_SCENARIOS = [2, 3, 5, 6, 8, 16, 20];
 
     /**
-     * Frase 4/21 (otros cargos en boleto aéreo): solo en estos tipos (regla 2.6.6 #17, R p.30).
+     * Frase 4/21 (otros cargos en boleto aéreo): solo en estos tipos (regla FEL 2.6.6, numeral 17).
      */
     private const AIR_TICKET_SCENARIO_TYPES = ['FACT', 'FCAM', 'NCRE', 'NDEB'];
 

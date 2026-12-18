@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace TechPos\FelGt\Catalogs;
 
 /**
- * Frases y escenarios observados en los ejemplos INFILE (docs/CATALOGO-EJEMPLOS-INFILE.md, cap. 2).
- * Solo se conocen descripciones de algunas combinaciones; el resto debe verificarse contra
- * la tabla SAT vigente. Otras combinaciones numericas validas no se rechazan.
+ * Descripciones de una parte del catálogo FEL. Una combinación numérica puede ser válida aunque no aparezca aquí.
  */
 final class Phrases
 {

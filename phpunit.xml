@@ -13,7 +13,7 @@
             <directory>tests/Integration</directory>
         </testsuite>
         <testsuite name="Schema">
-            <!-- Opt-in: se omite sin FEL_GT_NUC_SCHEMA_JSON. Ver README, seccion Pruebas. -->
+            <!-- NUC es opt-in. Los XSD de SAT/W3C están en tests/Fixtures/xsd. -->
             <directory>tests/Schema</directory>
         </testsuite>
     </testsuites>

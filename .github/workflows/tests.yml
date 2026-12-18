@@ -31,7 +31,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: bcmath, dom, json
+          extensions: bcmath, curl, dom, json
           coverage: none
 
       - name: Fijar la versión de Laravel de la matriz (solo en el runner)
@@ -43,6 +43,9 @@ jobs:
 
       - name: Instalar dependencias
         run: composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Verificar los XSD de SAT y W3C y descargar el NUC de Digifact
+        run: php tests/Schema/download-schemas.php --nuc
 
       # Sin credenciales: las pruebas de integracion se omiten (FEL_GT_INTEGRATION_* no existen en CI).
       - name: Ejecutar PHPUnit

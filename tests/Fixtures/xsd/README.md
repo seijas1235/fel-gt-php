@@ -1,41 +1,28 @@
-# Esquemas XSD de prueba (Infile / SAT Guatemala)
+# Esquemas oficiales para pruebas
 
-Usados por `tests/Schema/InfileXsdTest.php` para validar el XML que genera `XmlBuilder`.
+Los XSD de SAT y W3C se incluyen íntegros en esta carpeta, con sus textos de
+licencia. Las pruebas de XML de INFILE los leen localmente. El import de XML
+Signature del XSD de SAT se resuelve desde el archivo local de W3C.
 
-| Archivo | Qué es | Versión | Origen |
-|---|---|---|---|
-| `GT_Documento-0.2.0.xsd` | Esquema del documento FEL (`GTDocumento`, `targetNamespace` `http://www.sat.gob.gt/dte/fel/0.2.0`) | 0.2.0 (`xs:schema version="2.0"`; atributo `Version` fijado a `0.1`) | Copia de `tests/Fixtures/sat/GT_Documento-0.2.0.xsd` del repositorio `schoolaid/fel` (MIT, autor schoolaid), en `C:\Users\Public\fel-analisis\schoolaid-fel`. |
-| `xmldsig-core-schema.xsd` | Esquema XML Signature (`xmldsig#`), importado por el anterior con `schemaLocation` relativo | 0.1 (W3C) | Copia de `tests/Fixtures/sat/xmldsig-core-schema.xsd` del mismo repositorio. Es un estándar W3C. |
+| Recurso | Versión o formato | Fuente y licencia |
+|---|---|---|
+| `GT_Documento-0.2.0.xsd` | Namespace `http://www.sat.gob.gt/dte/fel/0.2.0`, `xs:schema version="2.0"` | [Archivo original de SAT](https://github.com/fel-sat-gob-gt/cat/blob/3bbd78064708079cebd5180ba9d6f847d542879b/xsd/GT_Documento-0.2.0.xsd) · [GNU GPL v3](LICENSE-SAT-GPL-3.0.txt). |
+| `xmldsig-core-schema.xsd` | XML Signature de febrero de 2002, XSD revisión 1.1 | [Archivo original de W3C](https://www.w3.org/TR/2002/REC-xmldsig-core-20020212/xmldsig-core-schema.xsd) · [W3C Software License de 1998](LICENSE-W3C-1998.html). |
+| `NUCSchema.json` | JSON Schema draft-04, documentación NUC Guatemala v2.0.3 | [Digifact](https://documentacion.digifact.com/gt/nuc/esquemas) ofrece la descarga para validación local. La redistribución requiere confirmar sus términos. |
 
-SHA-256:
+Desde la raíz, ejecuta estos comandos para verificar las huellas de SAT y W3C
+y preparar también el esquema JSON de Digifact. El paso de descarga usa cURL
+de PHP y guarda el NUC en `tests/Fixtures/schemas/`, fuera de Git.
 
-- `GT_Documento-0.2.0.xsd`: `2CB8B8D7ACFFED5DE259E8A99C06292519CAD72BFC3AD7EA823D0017650C24C4`
-- `xmldsig-core-schema.xsd`: `7BE365871D74713A8BDB0937FE08A33441D420F27727D287A620FF9FCB990ECB`
+```sh
+php tests/Schema/download-schemas.php --nuc
+vendor/bin/phpunit --testsuite Schema
+```
 
-## Licencia y dudas
+Sin `--nuc`, el comando solo comprueba los XSD incluidos y puede ejecutarse
+sin red. Para probar otra descarga oficial del NUC JSON, apunta
+`FEL_GT_NUC_SCHEMA_JSON` a su ruta local. La suite NUC se omite si el archivo
+seleccionado está ausente. El XSD de Digifact corresponde a su formato XML.
 
-- El repositorio de origen es MIT. Esa licencia cubre su código, no necesariamente el XSD, que es
-  un documento de la SAT. No hay un archivo de licencia separado para estos XSD en el origen.
-  Se incluyen para pruebas, como indica la sección de material copiado de `NOTICE`.
-- No se ha verificado contra el XSD publicado por la SAT. El origen no indica la fecha ni el sitio
-  de descarga. Antes de usar estas pruebas como evidencia de cumplimiento, cotejar los dos archivos
-  con la versión oficial vigente.
-- Los XSD del repositorio `rodmarzavala/infile-php` no están incluidos: su carpeta `spec/xsd`
-  contiene sólo un `.gitkeep`.
-- `realsoftgt/realsoft-fel` contiene un `GT_Documento.xsd` de 168 bytes (sólo una cabecera), así
-  que no sirve como fuente.
-
-## Defectos o diferencias observadas en el XSD 0.2.0 (no se corrigen)
-
-Se documentan en `tests/Schema/InfileXsdTest.php` y en `docs/DECISIONES-F3.md`.
-
-1. Los patrones de `NITEmisor` e `IDReceptor` terminan en `$` y contienen `^` dentro de la
-   alternativa. En XSD esos caracteres son literales, así que ningún NIT pasa. Esos dos errores se
-   excluyen en la prueba.
-2. `ds:Signature` (`FirmaEmisor`) es obligatoria. El XML sin firmar que genera el driver no la
-   incluye, porque la firma la añade Infile. La prueba inserta una firma ficticia mínima.
-3. `NombreCorto` no incluye «BEBIDAS NO ALCOHOLICAS», que el driver sí emite.
-4. `Items` es obligatorio antes de `Totales`. El driver exige al menos un ítem en todos los tipos (NABN, RECI y RDON
-   validan con un ítem sin impuesto).
-5. Los complementos (`cfe`, `cfc`, `cex`, `cno`) están dentro de un wildcard `strict`. Sus XSD
-   propios no están en el repositorio, así que sus elementos se excluyen de la validación.
+Consulta [NOTICE](../../../NOTICE) para los avisos de licencia y procedencia.
+Las huellas SHA-256 que usa la suite están en el [script de verificación y descarga](../../Schema/download-schemas.php).

@@ -18,11 +18,11 @@ use TechPos\FelGt\Support\Money;
  * Complementos de `DatosEmision/Complementos` para Infile: Exportacion, Cambiaria, Especial y la
  * referencia de notas (NCRE/NDEB), que se genera desde `Document::referenceNote`.
  *
- * Convenciones de los valores de `Complement::$values` (decisión en docs/DECISIONES-F3.md):
+ * Claves admitidas en `Complement::$values`:
  * - Exportacion: nombres de campo del XML (INCOTERM, NombreExportador...). Otro nombre se rechaza.
  * - Cambiaria: «NumeroAbono.n», «FechaVencimiento.n» y «MontoAbono.n» con n = 1, 2...
- * - Especial: RetencionISR, RetencionIVA, TotalMenosRetenciones y, opcional, TipoEspecial (atributo
- *   de `Receptor`; lo lee XmlBuilder).
+ * - Especial: RetencionISR, RetencionIVA, TotalMenosRetenciones y TipoEspecial, que XmlBuilder
+ *   escribe como atributo de `Receptor`.
  */
 final class ComplementXmlWriter
 {

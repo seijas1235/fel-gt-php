@@ -26,17 +26,14 @@ use TechPos\FelGt\Tax\TaxCalculator;
  * - issue(): flujo unificado por defecto (un POST con el XML sin firmar) o separado (firma y
  *   certificación), según `drivers.infile.flow`.
  * - void(): firma el XML de anulación (es_anulacion = S) y lo envía al servicio de anulación.
- * - find(): no soportado: Infile no documenta consulta de DTE por UUID en la versión de referencia.
- * - checkCredentials(): valida la forma de las credenciales y la URL configurada; no contacta al
- *   certificador (duda abierta, docs/DECISIONES-F3.md).
+ * - checkCredentials(): valida la configuración local sin contactar al certificador.
  *
  * Sin token ni caché: Infile autentica con cabeceras por llamada, así que no hay estado por emisor.
  */
 final class InfileProvider implements Provider
 {
     /**
-     * Tipos con soporte en Infile. Export no es un tipo de DTE: la exportación va como complemento
-     * sobre FACT y FCAM (docs/DECISIONES-F3.md).
+     * La exportación se envía como complemento de FACT o FCAM.
      *
      * @var list<DocumentType>
      */
@@ -126,7 +123,7 @@ final class InfileProvider implements Provider
     public function find(string $uuid, Credentials $credentials): DocumentStatus
     {
         throw new UnsupportedOperationException(
-            'Infile no tiene consulta de DTE por UUID en este driver (ver docs/DECISIONES-F3.md).'
+            'Infile no tiene consulta de DTE por UUID en este driver.'
         );
     }
 

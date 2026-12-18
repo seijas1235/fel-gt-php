@@ -10,11 +10,8 @@ use TechPos\FelGt\Exceptions\ValidationException;
 use TechPos\FelGt\Support\Nit;
 
 /**
- * Arma el XML de anulación (`GTAnulacionDocumento`). Namespace y versión vienen de configuración
- * (valor por defecto 0.1.0 / 0.1, el de los ejemplos oficiales; ver docs/DECISIONES-F3.md).
- *
- * Los nombres de atributos son los de los ejemplos (FechaHoraAnulacion, NITEmisor). R 3.8 usa
- * otros (FechaAnulacion, NITEmisorDocumentoAnular): duda abierta.
+ * Genera el XML de anulación con los atributos de los ejemplos de INFILE.
+ * El namespace y la versión se pueden configurar.
  */
 final class AnnulmentXmlBuilder
 {

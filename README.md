@@ -13,23 +13,23 @@ Librería PHP multicertificador para Factura Electrónica en Línea (FEL) de Gua
 
 `seijas1235/fel-gt-php` emite y anula Documentos Tributarios Electrónicos (DTE) de Guatemala (esquema SAT
 `dte/fel/0.2.0`) a través de los certificadores **Infile** y **Digifact**, con un contrato común. Atiende a una
-aplicación con muchos emisores o con uno solo. No usa base de datos ni define rutas: se integra dentro de tu
+aplicación con muchos emisores o con uno solo. No usa base de datos ni define rutas: se integra dentro de su
 aplicación Laravel, no es una API aparte.
 
 ## Características
 
-- Una API para dos certificadores: cambia de driver sin reescribir tu código de facturación.
-- Multiemisor: credenciales, URLs y rutas por llamada, leídas de tu base de datos con un resolver.
+- Una API para dos certificadores: se cambia de driver sin reescribir el código de facturación.
+- Multiemisor: credenciales, URLs y rutas por llamada, leídas de su base de datos con un resolver.
 - DTO tipados e inmutables, e impuestos con `bcmath` (nunca `float`).
 - Errores tipados, reintentos solo donde es seguro y clave de idempotencia para no duplicar documentos.
 - Logs sin secretos: las credenciales no aparecen en `var_dump`, errores ni registros.
-- `FakeProvider` para probar tu aplicación sin red.
+- `FakeProvider` para probar su aplicación sin red.
 
 ## Instalación
 
 Requiere PHP 8.2 o superior con las extensiones `bcmath`, `dom` y `json`, y Laravel 11, 12 o 13.
 
-Agrega el repositorio de GitHub a tu aplicación Laravel e instala la versión [0.1.0](https://github.com/seijas1235/fel-gt-php/tree/v0.1.0).
+Agregue el repositorio de GitHub a su aplicación Laravel e instale la versión [0.1.0](https://github.com/seijas1235/fel-gt-php/tree/v0.1.0).
 
 ```bash
 composer config repositories.fel-gt vcs https://github.com/seijas1235/fel-gt-php.git
@@ -37,7 +37,7 @@ composer require "seijas1235/fel-gt-php:^0.1"
 php artisan vendor:publish --tag=fel-gt-config
 ```
 
-Una vez registrado el paquete en el `composer.lock` de tu aplicación, usa `composer install` para reproducir la instalación.
+Una vez registrado el paquete en el `composer.lock` de su aplicación, use `composer install` para reproducir la instalación.
 
 La configuración publicada define driver, ambiente, hosts y rutas de cada certificador, tiempos de espera y
 reintentos. No trae ningún secreto.
@@ -112,7 +112,7 @@ $result = FelGt::driver('infile')->issue($document, $credentials);
 $result->uuid;          // autorización del certificador
 $result->series;
 $result->number;
-$result->certifiedXml;  // XML certificado, para tus libros de IVA
+$result->certifiedXml;  // XML certificado, para sus libros de IVA
 ```
 
 Anular el documento. Infile necesita los datos del documento original:
@@ -143,8 +143,8 @@ El modo se elige con `FEL_GT_MODE`. Por defecto es `multi`.
 
 ### Multiemisor
 
-No hay emisor global. Registra un resolver que, dada una clave (por ejemplo el id de la empresa), devuelve el
-emisor y sus credenciales leídos de tu base de datos:
+No hay emisor global. Registre un resolver que, dada una clave (por ejemplo el id de la empresa), devuelve el
+emisor y sus credenciales leídos de su base de datos:
 
 ```php
 use TechPos\FelGt\Facades\FelGt;
@@ -161,7 +161,7 @@ $resolved = FelGt::resolveIssuer((string) $company->id);
 $result = FelGt::driver($resolved->credentials->driver())->issue($document, $resolved->credentials);
 ```
 
-Cada credencial puede traer su propia `baseUrl`, `paths` o `urls` por operación, útil si guardas los endpoints por
+Cada credencial puede traer su propia `baseUrl`, `paths` o `urls` por operación, útil si guarda los endpoints por
 empresa. Se validan: solo `https` (http únicamente hacia `localhost` o `.invalid` en pruebas) y sin credenciales
 embebidas.
 
@@ -192,7 +192,7 @@ $resolved = FelGt::resolveIssuer('unico');   // la clave se ignora: solo hay un 
 $result = FelGt::driver($resolved->credentials->driver())->issue($document, $resolved->credentials);
 ```
 
-Si falta un campo obligatorio, el error nombra el campo, nunca su valor. Mantén el `.env` fuera del control de
+Si falta un campo obligatorio, el error nombra el campo, nunca su valor. Mantenga el `.env` fuera del control de
 versiones.
 
 ## Tipos de documento
@@ -227,7 +227,7 @@ Todas las excepciones extienden `TechPos\FelGt\Exceptions\FelException`.
 | `InvalidResponseException` | Respuesta exitosa sin el XML certificado; el documento pudo certificarse. |
 | `UnsupportedOperationException` | El driver no soporta el tipo de documento o la operación. |
 
-Para probar tu aplicación sin red, sustituye el driver por `FakeProvider`:
+Para probar su aplicación sin red, sustituya el driver por `FakeProvider`:
 
 ```php
 use TechPos\FelGt\Facades\FelGt;
@@ -236,7 +236,7 @@ use TechPos\FelGt\Testing\FakeProvider;
 $fake = new FakeProvider();
 FelGt::extend('infile', fn () => $fake);
 
-// ... ejecuta tu código de facturación ...
+// ... ejecute su código de facturación ...
 
 $fake->assertIssued(1);
 $fake->issued();   // los Document emitidos
@@ -247,12 +247,14 @@ $fake->voided();   // los VoidRequest enviados
 
 El XML de Infile se valida contra el XSD de la SAT y el JSON de Digifact contra el esquema NUC oficial, y la suite
 unitaria cubre cálculo de impuestos, escenarios de error y reintentos. Las pruebas de integración contra los
-ambientes de los certificadores son opcionales: corren solo con tus propias credenciales de pruebas. El paquete está
-en versión 0.x y su API puede cambiar entre versiones menores. Valida tu integración con tu certificador y con tu
+ambientes de los certificadores son opcionales: corren solo con sus propias credenciales de pruebas. El paquete está
+en versión 0.x y su API puede cambiar entre versiones menores. Valide su integración con su certificador y con su
 contador antes de pasar a producción.
 
-El repositorio incluye los XSD de SAT y W3C para las pruebas de INFILE. Para ejecutar también
-las pruebas de Digifact, descarga su esquema JSON oficial desde el clon del proyecto.
+El repositorio incluye los XSD de SAT y W3C, de modo que las pruebas de Infile corren en la integración continua.
+El esquema JSON de Digifact no se redistribuye ni se descarga en la integración continua, porque Digifact puede
+actualizarlo en cualquier momento. Sus pruebas se omiten si el archivo no está presente. Para ejecutarlas, descargue
+el esquema oficial desde su clon del proyecto:
 
 ```sh
 composer install
@@ -260,7 +262,7 @@ php tests/Schema/download-schemas.php --nuc
 composer test
 ```
 
-La descarga de Digifact usa la extensión cURL de PHP. Consulta la [guía de esquemas](tests/Fixtures/xsd/README.md).
+La descarga de Digifact usa la extensión cURL de PHP. Consulte la [guía de esquemas](tests/Fixtures/xsd/README.md).
 
 ## Documentación
 
@@ -269,7 +271,7 @@ La descarga de Digifact usa la extensión cURL de PHP. Consulta la [guía de esq
 
 ## Contribuir
 
-Lee [CONTRIBUTING.md](CONTRIBUTING.md) antes de abrir un pull request. Todo cambio lleva pruebas que no usan red ni
+Lea [CONTRIBUTING.md](CONTRIBUTING.md) antes de abrir un pull request. Todo cambio lleva pruebas que no usan red ni
 credenciales reales.
 
 ## Seguridad
@@ -278,7 +280,7 @@ Para reportar una vulnerabilidad sigue [SECURITY.md](SECURITY.md). No abras un i
 
 ## Licencia
 
-[MIT](LICENSE). Consulta [NOTICE](NOTICE) para la procedencia de los recursos externos de prueba.
+[MIT](LICENSE). Consulte [NOTICE](NOTICE) para la procedencia de los recursos externos de prueba.
 Copyright (c) 2026 Gustavo Seijas (Technovation)
 
 Este proyecto no está afiliado a la SAT, Infile ni Digifact y no constituye asesoría fiscal.

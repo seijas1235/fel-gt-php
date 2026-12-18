@@ -1,6 +1,6 @@
 # Cómo contribuir
 
-Consulta el [estado de la librería](docs/ESTADO-Y-LIMITACIONES.md) antes de proponer cambios.
+Consulte el [estado de la librería](docs/ESTADO-Y-LIMITACIONES.md) antes de proponer cambios.
 
 ## Reglas básicas
 
@@ -16,7 +16,7 @@ Consulta el [estado de la librería](docs/ESTADO-Y-LIMITACIONES.md) antes de pro
 ## Flujo
 
 1. Abra un issue o comente uno existente para cambios de diseño.
-2. Cree una rama desde la rama de trabajo y haga el cambio con pruebas.
+2. Cree una rama desde `main` y haga el cambio con pruebas.
 3. Ejecute las pruebas:
 
    ```bash
@@ -24,6 +24,10 @@ Consulta el [estado de la librería](docs/ESTADO-Y-LIMITACIONES.md) antes de pro
    php tests/Schema/download-schemas.php --nuc
    vendor/bin/phpunit
    ```
+
+   La descarga del esquema NUC de Digifact es solo local. Antes de publicar una versión, ejecute la suite completa con
+   `--nuc`; si Digifact publicó un esquema nuevo, revise las diferencias y actualice la huella SHA-256 en
+   `tests/Schema/download-schemas.php`.
 
 4. Abra el pull request con la plantilla. Describa qué cambia, cómo se probó y si afecta a la API pública.
 

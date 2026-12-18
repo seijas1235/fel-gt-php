@@ -1,25 +1,25 @@
 # Estado y limitaciones conocidas
 
-Consulta la [matriz de tipos de DTE](../README.md#tipos-de-documento) para comprobar la compatibilidad de cada certificador.
+Consulte la [matriz de tipos de DTE](../README.md#tipos-de-documento) para comprobar la compatibilidad de cada certificador.
 
 ## INFILE
 
 - Por defecto usa el flujo `separado`, que firma y luego certifica. El flujo `unificado` necesita que
-  configures la ruta `unified` que te proporcione INFILE.
+  configure la ruta `unified` que le proporcione INFILE.
 - `InfileCredentials::$urls` permite indicar una URL completa para `sign`, `certify`, `void` o `unified`.
   Tiene prioridad sobre la combinación de `baseUrl` y `paths`. Sin una URL base por llamada ni una URL
   específica para `sign`, la firma usa el host del firmador configurado, independiente del certificador.
 - Las URLs predeterminadas de certificación y anulación coinciden en los ambientes configurados.
-  Antes de probar, confirma con INFILE que el emisor está habilitado en su ambiente de pruebas.
+  Antes de probar, confirme con INFILE que el emisor está habilitado en su ambiente de pruebas.
 - `checkCredentials()` verifica la configuración local. La consulta de DTE por UUID mediante
   `find()` lanza `UnsupportedOperationException`.
 - Para anular un DTE se requieren el UUID original, motivo, NIT del emisor, ID del receptor y fecha de
   emisión del documento original. `VoidRequest::$identifier` permite especificar una referencia propia
   para la anulación. Por defecto se usa `ANUL-{uuid}`.
-- En facturas especiales (FESP), indica `TipoEspecial` en los valores del complemento `Especial`.
+- En facturas especiales (FESP), indique `TipoEspecial` en los valores del complemento `Especial`.
   El recibo por donación (RDON) se genera sin el atributo `TipoPersoneria`.
 - Si la respuesta indica éxito y carece de XML certificado válido, la librería lanza
-  `InvalidResponseException`. Consulta el estado del documento con INFILE antes de reintentar.
+  `InvalidResponseException`. Consulte el estado del documento con INFILE antes de reintentar.
   La librería conserva el mismo identificador cuando reintenta una solicitud.
 
 ## Digifact
@@ -51,4 +51,4 @@ la estructura y excluye los diagnósticos de patrones de NIT y de esquemas de co
 La validez de esquema por sí sola no confirma la certificación de un DTE.
 
 Las integraciones son opcionales y requieren las credenciales del ambiente de pruebas del certificador.
-Consulta la [guía de esquemas](../tests/Fixtures/xsd/README.md) para preparar los recursos.
+Consulte la [guía de esquemas](../tests/Fixtures/xsd/README.md) para preparar los recursos.

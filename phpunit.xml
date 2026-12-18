@@ -9,7 +9,7 @@
             <directory>tests/Unit</directory>
         </testsuite>
         <testsuite name="Integration">
-            <!-- Opt-in: se omiten sin variables FEL_GT_INTEGRATION_*. Ver README, seccion Pruebas. -->
+            <!-- Opt-in: se omiten sin variables FEL_GT_INTEGRATION_*. Ver README, sección «Calidad y validación». -->
             <directory>tests/Integration</directory>
         </testsuite>
         <testsuite name="Schema">

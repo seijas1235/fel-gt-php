@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 /*
- * Configuracion de seijas1235/fel-gt-php. Ningun valor de este archivo es un secreto por si mismo: las claves
- * de `single_issuer` se leen de variables de entorno y estan vacias si no se definen.
+ * Configuración de seijas1235/fel-gt-php. Ningún valor de este archivo es un secreto por sí mismo: las claves
+ * de `single_issuer` se leen de variables de entorno y están vacías si no se definen.
  *
  * Modo `multi` (por defecto): las credenciales, la URL base y las rutas llegan por llamada
  * (Infile/DigifactCredentials con `baseUrl` y `paths`), por ejemplo leidas de la base de datos de la
- * aplicacion. Modo `single`: un unico emisor se lee de `single_issuer` (variables .env). Las variables
+ * aplicacion. Modo `single`: un único emisor se lee de `single_issuer` (variables .env). Las variables
  * env() son opcionales: si no existen, se usan los valores de este archivo.
  */
 return [
@@ -22,9 +22,9 @@ return [
     'drivers' => [
 
         'infile' => [
-            // Hosts del certificador (certificacion y anulacion). Segun el manual de consumo de Infile
+            // Hosts del certificador (certificación y anulación). Según el manual de consumo de Infile
             // (2021, p.2) las URL de pruebas y produccion son las mismas: el ambiente lo decide el
-            // estado del emisor en Infile. Confirma con tu asesor si las de pruebas cambiaron.
+            // estado del emisor en Infile. Confirme con su asesor de Infile si las de pruebas cambiaron.
             'urls' => [
                 'pruebas' => 'https://certificador.feel.com.gt',
                 'produccion' => 'https://certificador.feel.com.gt',
@@ -34,7 +34,7 @@ return [
                 'pruebas' => 'https://signer-emisores.feel.com.gt',
                 'produccion' => 'https://signer-emisores.feel.com.gt',
             ],
-            // Rutas segun el manual de consumo de Infile (p.2, 3 y 5). El proceso unificado no
+            // Rutas según el manual de consumo de Infile (p.2, 3 y 5). El proceso unificado no
             // figura en ese manual: sin ruta, usa el flujo `separado` o define `unified` aqui o por llamada.
             'paths' => [
                 'unified' => '',
@@ -48,7 +48,7 @@ return [
             'retry_sleep_ms' => 500,
             'dte_version' => '0.1',
             'annulment_version' => '0.1',
-            // Namespaces por defecto del XML de los ejemplos oficiales. Los de complementos son por verificar con los XSD.
+            // Namespaces por defecto del XML de los ejemplos oficiales. Los de complementos no se validan contra sus XSD en las pruebas.
             'namespaces' => [
                 'dte' => 'http://www.sat.gob.gt/dte/fel/0.2.0',
                 'anulacion' => 'http://www.sat.gob.gt/dte/fel/0.1.0',
@@ -72,7 +72,7 @@ return [
             'paths' => [
                 'login' => '/login/get_token',              // POST, JSON {Username, Password}
                 'certify' => '/v2/transform/nuc_json',      // POST, JSON NUC (el XML usa v2/transform/nuc)
-                'void' => '/CancelFelGT',                   // POST; pendiente de validar con un emisor de pruebas.
+                'void' => '/CancelFelGT',                   // POST; aún no se ha confirmado con un emisor de pruebas.
                 'document' => '/GetDocument',               // GET, consulta por AUTHNUMBER
                 'credit_note_total' => '/cert/ncredtotal',  // POST, nota de credito total
             ],
@@ -85,15 +85,15 @@ return [
 
     ],
 
-    // Redondeo del calculo de impuestos: per_line (por defecto; cada linea a 2 decimales, como certifica la SAT
-    // en la practica) | per_document (lineas a 6 decimales y solo los totales a 2).
+    // Redondeo del calculo de impuestos: per_line (por defecto; cada línea a 2 decimales, como certifica la SAT
+    // en la práctica) | per_document (líneas a 6 decimales y solo los totales a 2).
     'rounding' => env('FEL_GT_ROUNDING', 'per_line'),
 
     // Modo de emisor. `multi` (por defecto): no hay emisor global; cada llamada entrega su emisor y sus
-    // credenciales (o un resolver por clave). `single`: un solo emisor leido de `single_issuer`.
+    // credenciales (o un resolver por clave). `single`: un solo emisor leído de `single_issuer`.
     'mode' => env('FEL_GT_MODE', 'multi'),
 
-    // Solo para el modo `single`. Todos son opcionales en el archivo (vacios por defecto). Con el modo
+    // Solo para el modo `single`. Todos son opcionales en el archivo (vacíos por defecto). Con el modo
     // `single` activo, faltar un campo obligatorio es un error de configuracion que nombra el campo.
     'single_issuer' => [
         'driver' => env('FEL_GT_SINGLE_DRIVER'),                  // infile | digifact
@@ -118,7 +118,7 @@ return [
         'identifier' => env('FEL_GT_SINGLE_IDENTIFIER'),          // Infile
     ],
 
-    // Opcional. Almacen de cache de Laravel para los tokens de Digifact; sin valor, memoria del proceso.
+    // Opcional. Almacén de cache de Laravel para los tokens de Digifact; sin valor, memoria del proceso.
     'token_cache_store' => env('FEL_GT_CACHE_STORE'),
 
     // Opcional. Canal de log de Laravel; sin valor, no se registra nada.

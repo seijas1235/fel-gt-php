@@ -8,7 +8,7 @@ Las correcciones de seguridad se aplican a la última versión publicada de la [
 
 **No abra un issue público** para una vulnerabilidad. Repórtela de forma privada usando la función de avisos de
 seguridad del repositorio de GitHub (pestaña *Security > Report a vulnerability* de [seijas1235/fel-gt-php](https://github.com/seijas1235/fel-gt-php))
-o por correo a **info@techpos.app**.
+o por correo a **info@techpos.app** o a **g.seijas1305@proton.me**.
 
 Incluya, si es posible:
 
@@ -24,7 +24,7 @@ Responderemos para confirmar la recepción y acordar la corrección antes de cua
 - XML, JSON, firmas o UUID de documentos tributarios reales.
 - NIT, CUI, nombres o correos de contribuyentes reales.
 
-Si necesita mostrar el problema, reproduzcalo con datos ficticios.
+Si necesita mostrar el problema, reprodúzcalo con datos ficticios.
 
 ## Responsabilidad de quien integra el paquete
 

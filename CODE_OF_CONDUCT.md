@@ -12,6 +12,7 @@ cualquier comportamiento que dificulte la participación de otras personas.
 
 Las personas mantenedoras pueden ocultar, editar o cerrar comentarios y contribuciones que incumplan este código,
 y bloquear a quien lo incumpla de forma reiterada. Los reportes se hacen de forma privada a través de la función de
-avisos de seguridad del repositorio (**canal de contacto por confirmar**).
+avisos de seguridad del repositorio (pestaña *Security > Report a vulnerability* de
+[seijas1235/fel-gt-php](https://github.com/seijas1235/fel-gt-php)) o por correo a  **g.seijas1305@proton.me**.
 
 Este código se aplica en los espacios del proyecto y cuando una persona actúa en nombre del proyecto.

@@ -151,6 +151,11 @@ final class DigifactProviderTest extends TestCase
 
         $this->assertSame('COMPLEMENTO', $complement['Type']);
         $this->assertCount(2, $complement['AditionalData']['Data']);
+        $this->assertSame(
+            ['NumeroAbono', 'FechaVencimiento', 'MontoAbono'],
+            array_column($complement['AditionalData']['Data'][1]['Info'], 'Name'),
+        );
+        $this->assertSame('2', $complement['AditionalData']['Data'][1]['Info'][0]['Value']);
         $this->assertSame('2027-02-15', $complement['AditionalData']['Data'][1]['Info'][1]['Value']);
         $this->assertSame('112.00', $complement['AditionalData']['Data'][1]['Info'][2]['Value']);
     }

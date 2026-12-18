@@ -28,13 +28,8 @@ use TechPos\FelGt\Support\Nit;
 use TechPos\FelGt\Tax\TaxCalculator;
 
 /**
- * Arma el JSON NUC de Digifact desde el DTO `Document`, y los cuerpos de anulación y de nota de
- * crédito total. No firma: Digifact certifica con el JSON.
- *
- * Alcance de F4: solo IVA afecto (unidad gravable 1). Impuestos distintos del IVA, exentos,
- * exportación, adenda libre y frases con resolución quedan como UnsupportedOperationException
- * (docs/DECISIONES-F4.md). Los nombres de campo que Digifact escribe así (AdditionlInfo,
- * AditionalInfo, AditionalData) se envían literales, como en los repos de referencia.
+ * Genera los cuerpos JSON de certificación, anulación y nota de crédito total.
+ * AdditionlInfo, AditionalInfo y AditionalData conservan la grafía del esquema NUC.
  */
 final class DigifactJsonBuilder
 {
@@ -43,12 +38,11 @@ final class DigifactJsonBuilder
     private const DATE_FORMAT = 'Y-m-d';
     private const SAT_DATE_TIME_FORMAT = 'Y-m-d\TH:i:s';
     private const ABONO_PATTERN = '/^(NumeroAbono|FechaVencimiento|MontoAbono)\.(\d+)$/';
+    private const ABONO_FIELDS = ['NumeroAbono', 'FechaVencimiento', 'MontoAbono'];
 
     private const SPECIAL_FIELDS = ['RetencionISR', 'RetencionIVA', 'TotalMenosRetenciones'];
 
     /**
-     * Complementos que Digifact acepta en F4.
-     *
      * @var list<string>
      */
     private const SUPPORTED_COMPLEMENTS = ['Cambiaria', 'Especial'];
@@ -62,7 +56,7 @@ final class DigifactJsonBuilder
     /**
      * @return array<string, mixed> JSON NUC listo para `v2/transform/nuc_json`
      *
-     * @throws UnsupportedOperationException para lo que F4 no cubre
+     * @throws UnsupportedOperationException si alguna característica del documento no está soportada
      * @throws ValidationException para datos incompletos o frases no válidas
      */
     public function certify(Document $document): array
@@ -102,8 +96,8 @@ final class DigifactJsonBuilder
     }
 
     /**
-     * Cuerpo de `CancelFelGT`. La clave del NIT es `TaxId` (producción observada en kakaw; el portal
-     * documenta `Taxid`): por confirmar en el ambiente de pruebas.
+     * Cuerpo de `CancelFelGT`. El portal documenta `Taxid`. La compatibilidad de la grafía
+     * actual `TaxId` queda pendiente de comprobar en el ambiente de pruebas.
      *
      * @return array<string, string>
      *
@@ -166,25 +160,25 @@ final class DigifactJsonBuilder
     }
 
     /**
-     * Elementos del documento que F4 no cubre. Se comprueban antes de armar nada.
+     * Valida que el documento pueda representarse con el NUC que admite el driver.
      *
      * @throws UnsupportedOperationException
      */
     private function assertSupportedFeatures(Document $document): void
     {
         if ($document->addenda !== []) {
-            throw new UnsupportedOperationException('Digifact (F4): la adenda libre no está soportada (docs/DECISIONES-F4.md).');
+            throw new UnsupportedOperationException('Digifact: la adenda libre no está soportada.');
         }
 
         foreach ($document->complements as $complement) {
             if (!in_array($complement->name, self::SUPPORTED_COMPLEMENTS, true)) {
-                throw new UnsupportedOperationException("Digifact (F4): el complemento {$complement->name} no está soportado.");
+                throw new UnsupportedOperationException("Digifact: el complemento {$complement->name} no está soportado.");
             }
         }
 
         foreach ($document->phrases as $phrase) {
             if ($phrase->attributes !== []) {
-                throw new UnsupportedOperationException('Digifact (F4): las frases con atributos (resolución) no están soportadas.');
+                throw new UnsupportedOperationException('Digifact: las frases con atributos (resolución) no están soportadas.');
             }
         }
 
@@ -200,11 +194,11 @@ final class DigifactJsonBuilder
     {
         foreach ($item->taxes as $tax) {
             if ($tax->type !== TaxType::Iva) {
-                throw new UnsupportedOperationException("Digifact (F4): el impuesto {$tax->type->value} no está soportado.");
+                throw new UnsupportedOperationException("Digifact: el impuesto {$tax->type->value} no está soportado.");
             }
 
             if ($tax->isExempt()) {
-                throw new UnsupportedOperationException('Digifact (F4): el IVA exento (unidad gravable 2) no está soportado; por confirmar.');
+                throw new UnsupportedOperationException('Digifact: el IVA exento (unidad gravable 2) no está soportado.');
             }
         }
     }
@@ -276,7 +270,7 @@ final class DigifactJsonBuilder
         $errors = [];
 
         foreach ($groups as $index => $fields) {
-            foreach (['NumeroAbono', 'FechaVencimiento', 'MontoAbono'] as $field) {
+            foreach (self::ABONO_FIELDS as $field) {
                 if (!isset($fields[$field])) {
                     $errors[] = "complemento Cambiaria: falta {$field}.{$index}";
                 }
@@ -350,7 +344,7 @@ final class DigifactJsonBuilder
             IdentificationType::Nit => ['TaxID' => self::digits($receiver->identifier)],
             IdentificationType::Cui => ['TaxID' => self::digits($receiver->identifier), 'TaxIDType' => 'CUI'],
             default => throw new UnsupportedOperationException(
-                "Digifact (F4): el tipo de identificación {$receiver->identificationType->value} no está soportado."
+                "Digifact: el tipo de identificación {$receiver->identificationType->value} no está soportado."
             ),
         };
 
@@ -393,9 +387,10 @@ final class DigifactJsonBuilder
         $info = [];
 
         foreach ($phrases as $index => $phrase) {
-            $group = (string) ($index + 1);
-            $info[] = ['Name' => 'TipoFrase', 'Data' => $group, 'Value' => (string) $phrase->type];
-            $info[] = ['Name' => 'Escenario', 'Data' => $group, 'Value' => (string) $phrase->scenario];
+            array_push($info, ...$this->nucInfo([
+                'TipoFrase' => (string) $phrase->type,
+                'Escenario' => (string) $phrase->scenario,
+            ], (string) ($index + 1)));
         }
 
         return $info;
@@ -511,13 +506,28 @@ final class DigifactJsonBuilder
         $data = [];
 
         foreach ($this->abonoGroups($cambiaria) as $index => $fields) {
-            $data[] = ['Info' => [
-                ['Name' => 'NumeroAbono', 'Data' => null, 'Value' => (string) $index],
-                ['Name' => 'FechaVencimiento', 'Data' => null, 'Value' => $fields['FechaVencimiento']],
-                ['Name' => 'MontoAbono', 'Data' => null, 'Value' => Money::round($fields['MontoAbono'], Money::TOTAL_SCALE)],
-            ]];
+            $data[] = ['Info' => $this->nucInfo([
+                'NumeroAbono' => (string) $index,
+                'FechaVencimiento' => $fields['FechaVencimiento'],
+                'MontoAbono' => Money::round($fields['MontoAbono'], Money::TOTAL_SCALE),
+            ])];
         }
 
         return $data;
+    }
+
+    /**
+     * @param array<string, string> $fields
+     * @return list<array{Name: string, Data: string|null, Value: string}>
+     */
+    private function nucInfo(array $fields, ?string $group = null): array
+    {
+        $entries = [];
+
+        foreach ($fields as $name => $value) {
+            $entries[] = ['Name' => $name, 'Data' => $group, 'Value' => $value];
+        }
+
+        return $entries;
     }
 }

@@ -1,70 +1,54 @@
 # Estado y limitaciones conocidas
 
-Complemento técnico del [README](../README.md). Versión 0.x: la API puede cambiar entre versiones menores
-(ver el [CHANGELOG](../CHANGELOG.md)).
+Consulta la [matriz de tipos de DTE](../README.md#tipos-de-documento) para comprobar la compatibilidad de cada certificador.
 
-## Qué está validado y qué no
+## INFILE
 
-- Las pruebas unitarias y de feature usan datos ficticios y `Http::fake()`; no se ejecutan contra red.
-- El XML de Infile se valida contra el XSD `GT_Documento 0.2.0` (suite `Schema`), con las exclusiones que se
-  detallan en [DECISIONES-F3.md](DECISIONES-F3.md): patrones de NIT del XSD copiado, firma `ds:Signature` (la añade
-  Infile) y complementos (sus XSD no están en el repositorio).
-- El JSON de Digifact se valida contra `NUCSchema.json` (suite `Schema`, requiere `FEL_GT_NUC_SCHEMA_JSON`).
-- Las pruebas de integración (`tests/Integration`) son opcionales y solo corren con credenciales propias del
-  ambiente de pruebas del certificador. El paquete no se ha ejecutado contra los ambientes reales de Infile ni de
-  Digifact por sus autores originales.
-- Los catálogos (frases, regímenes, impuestos) deben verificarse con la documentación vigente de la SAT.
-
-## Infile
-
-- Las rutas de firma, certificación y anulación y sus cuerpos salen del manual de consumo de Infile (2021). Ese
-  manual indica que las URL de pruebas y de producción son las mismas y que el ambiente lo decide el estado del
-  emisor en Infile; confirme con su asesor si las de pruebas cambiaron. Detalle y dudas en
-  [DECISIONES-F3.md](DECISIONES-F3.md).
-- El proceso unificado (firma y certificación en un solo POST) no figura en ese manual. Por eso el flujo por
-  defecto es `separado` y `paths.unified` viene vacío; el flujo `unificado` exige que usted indique la ruta.
-- No hay consulta de DTE por UUID: `find()` lanza `UnsupportedOperationException`. `checkCredentials()` solo valida
-  la forma de las credenciales y la URL; no contacta al certificador.
-- Los namespaces de los complementos (`Exportacion`, `Cambiaria`, `Especial`, `ReferenciasNota`) y de
-  `GTAnulacionDocumento` están por verificar con los XSD oficiales.
-- RDON no lleva `TipoPersoneria`: la regla lo exige y el DTO no tiene ese dato.
+- Por defecto usa el flujo `separado`, que firma y luego certifica. El flujo `unificado` necesita que
+  configures la ruta `unified` que te proporcione INFILE.
+- `InfileCredentials::$urls` permite indicar una URL completa para `sign`, `certify`, `void` o `unified`.
+  Tiene prioridad sobre la combinación de `baseUrl` y `paths`. Sin una URL base por llamada ni una URL
+  específica para `sign`, la firma usa el host del firmador configurado, independiente del certificador.
+- Las URLs predeterminadas de certificación y anulación coinciden en los ambientes configurados.
+  Antes de probar, confirma con INFILE que el emisor está habilitado en su ambiente de pruebas.
+- `checkCredentials()` verifica la configuración local. La consulta de DTE por UUID mediante
+  `find()` lanza `UnsupportedOperationException`.
+- Para anular un DTE se requieren el UUID original, motivo, NIT del emisor, ID del receptor y fecha de
+  emisión del documento original. `VoidRequest::$identifier` permite especificar una referencia propia
+  para la anulación. Por defecto se usa `ANUL-{uuid}`.
+- En facturas especiales (FESP), indica `TipoEspecial` en los valores del complemento `Especial`.
+  El recibo por donación (RDON) se genera sin el atributo `TipoPersoneria`.
+- Si la respuesta indica éxito y carece de XML certificado válido, la librería lanza
+  `InvalidResponseException`. Consulta el estado del documento con INFILE antes de reintentar.
+  La librería conserva el mismo identificador cuando reintenta una solicitud.
 
 ## Digifact
 
-- URLs y rutas vienen de la documentación oficial (`config/fel-gt.php`).
-- La anulación (`CancelFelGT`) no está verificada: en las pruebas de referencia devolvió el código 9019 con las
-  formas probadas. El estado `Voided` no se lee de `GetDocument`.
-- En producción la certificación exige firma electrónica del emisor, que el driver todavía no realiza
-  ([DECISIONES-F4.md](DECISIONES-F4.md)).
-- No soporta ítems con IVA exento (unidad gravable 2): lanza `UnsupportedOperationException`.
-- No soporta FCAP, RDON ni exportación.
+- La librería envía NUC JSON. La firma electrónica local del emisor queda fuera del flujo implementado.
+  La operación de anulación `CancelFelGT` sigue pendiente de confirmación con un emisor de pruebas.
+- La consulta por UUID interpreta documentos certificados y documentos no encontrados.
+  Actualmente no identifica el estado de anulación.
+- El driver admite IVA afecto e ítems sin impuesto en los tipos habilitados. Rechaza IVA exento,
+  otros impuestos, exportación, adenda libre y frases con atributos de resolución.
+- Una respuesta de certificación debe incluir un UUID y XML en Base64 para convertirse en un
+  `IssueResult` exitoso. La librería rechaza las respuestas que faltan a esos requisitos.
 
-## Comunes
+## Validaciones y redondeo
 
-- **Contingencia no implementada:** no hay flujo de contingencia ni de `NumeroAcceso`.
-- **Consulta de NIT y CUI:** no implementada en ningún driver; solo se valida el formato.
-- **Frases:** se validan las requeridas, las restricciones explícitas y la 4/1 de exportación. Las opcionales no se
-  rechazan; si el certificador las rechaza, habrá que cambiarlo.
-- **Notas de crédito y débito:** el DTO no lleva el tipo del documento de origen, así que no se valida
-  localmente que sea FACT o FCAM ni el plazo.
+- La librería valida el formato de NIT y CUI. La consulta de contribuyentes y el flujo de contingencia
+  quedan fuera de la implementación.
+- Las notas de crédito y débito requieren una referencia. El tipo del documento de origen y el plazo
+  quedan fuera de la validación local.
+- Con `FEL_GT_ROUNDING=per_line`, opción predeterminada, se redondea cada línea a dos decimales
+  y se suman las líneas redondeadas. Con `per_document`, las líneas conservan seis decimales y
+  se redondean los totales a dos.
 
-## Redondeo
+## Alcance de las pruebas
 
-Por defecto (`FEL_GT_ROUNDING=per_line`) cada línea se redondea a 2 decimales
-(`MontoGravable = round((P-D)/1.12, 2)`, `MontoImpuesto = round(MontoGravable x 0.12, 2)`) y los totales suman las
-líneas ya redondeadas: dos líneas de 1.00 con IVA incluido dan IVA 0.22 y una línea de 122.00 da 13.07. Con
-`per_document` las líneas conservan 6 decimales y solo los totales se redondean. Las diferencias entre ambos modos
-son de centavos; verifique con su contador cuál corresponde. Ver [DECISIONES-F2.md](DECISIONES-F2.md).
+Las pruebas unitarias usan datos ficticios y simulan las llamadas HTTP. Las pruebas de esquema
+verifican los XML de INFILE y el JSON de Digifact. La suite XML usa una firma ficticia para validar
+la estructura y excluye los diagnósticos de patrones de NIT y de esquemas de complementos externos.
+La validez de esquema por sí sola no confirma la certificación de un DTE.
 
-## Otros detalles
-
-- Si una respuesta exitosa de Infile no trae `xml_certificado`, el driver lanza `InvalidResponseException`: el
-  documento pudo quedar certificado, consúltelo antes de reintentar. Digifact siempre entrega el XML al certificar.
-- Los precios sin IVA incluido (`PricePolicy::VatExcluded`) se admiten en ambos drivers; los ítems exentos, solo en Infile.
-- Las herramientas de terceros (FEL Studio, FelFake de `rodmarzavala/infile-php`) no se incluyen como dependencia;
-  se revisaron como referencia en [DECISIONES-F3.md](DECISIONES-F3.md).
-
-## Antes de publicar el repositorio
-
-Pendiente de confirmar: URL del repositorio, página de soporte y de inicio en `composer.json`, nombre final del
-paquete y del namespace, registro en Packagist y revisión de `NOTICE`.
+Las integraciones son opcionales y requieren las credenciales del ambiente de pruebas del certificador.
+Consulta la [guía de esquemas](../tests/Fixtures/xsd/README.md) para preparar los recursos.

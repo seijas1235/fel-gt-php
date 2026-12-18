@@ -1,7 +1,6 @@
 # Cómo contribuir
 
-Gracias por el interés. Antes de programar algo nuevo, lea [docs/SPEC.md](docs/SPEC.md). Si una decisión de diseño
-no está en la spec, abra un issue para discutirla.
+Consulta el [estado de la librería](docs/ESTADO-Y-LIMITACIONES.md) antes de proponer cambios.
 
 ## Reglas básicas
 
@@ -22,6 +21,7 @@ no está en la spec, abra un issue para discutirla.
 
    ```bash
    composer install
+   php tests/Schema/download-schemas.php --nuc
    vendor/bin/phpunit
    ```
 

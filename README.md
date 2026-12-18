@@ -1,8 +1,6 @@
 # seijas1235/fel-gt-php
 
-Facturación electrónica FEL de Guatemala para Laravel: un solo paquete, una sola API, certificadores Infile y Digifact.
-
-> Esta es la versión **PHP/Laravel** de la familia el-gt. Las versiones para Python y Rust, cuando existan, serán repositorios aparte (el-gt-python, el-gt-rust).
+Librería PHP multicertificador para Factura Electrónica en Línea (FEL) de Guatemala, con integración para Laravel y soporte para Infile y Digifact.
 
 ![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)
 ![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777bb4)
@@ -246,16 +244,22 @@ El XML de Infile se valida contra el XSD de la SAT y el JSON de Digifact contra 
 unitaria cubre cálculo de impuestos, escenarios de error y reintentos. Las pruebas de integración contra los
 ambientes de los certificadores son opcionales: corren solo con tus propias credenciales de pruebas. El paquete está
 en versión 0.x y su API puede cambiar entre versiones menores. Valida tu integración con tu certificador y con tu
-contador antes de pasar a producción. Detalles técnicos y limitaciones conocidas en
-[docs/ESTADO-Y-LIMITACIONES.md](docs/ESTADO-Y-LIMITACIONES.md).
+contador antes de pasar a producción.
+
+El repositorio incluye los XSD de SAT y W3C para las pruebas de INFILE. Para ejecutar también
+las pruebas de Digifact, descarga su esquema JSON oficial desde el clon del proyecto.
+
+```sh
+composer install
+php tests/Schema/download-schemas.php --nuc
+composer test
+```
+
+La descarga de Digifact usa la extensión cURL de PHP. Consulta la [guía de esquemas](tests/Fixtures/xsd/README.md).
 
 ## Documentación
 
 - [Estado y limitaciones](docs/ESTADO-Y-LIMITACIONES.md)
-- [Especificación de diseño](docs/SPEC.md)
-- [Decisiones: núcleo (F2)](docs/DECISIONES-F2.md), [Infile (F3)](docs/DECISIONES-F3.md) y [Digifact (F4)](docs/DECISIONES-F4.md)
-- [Reglas y validaciones de FEL: hallazgos](docs/HALLAZGOS-REGLAS-FEL.md) y [catálogo de ejemplos de Infile](docs/CATALOGO-EJEMPLOS-INFILE.md)
-- [Uso como servicio aparte](docs/SERVICIO-API.md)
 - [Cambios](CHANGELOG.md)
 
 ## Contribuir
@@ -269,15 +273,7 @@ Para reportar una vulnerabilidad sigue [SECURITY.md](SECURITY.md). No abras un i
 
 ## Licencia
 
-[MIT](LICENSE).
-
-## Agradecimientos
-
-Implementación propia, informada por la lógica de estos proyectos MIT (ver [NOTICE](NOTICE)):
-
-- [schoolaid/fel](https://github.com/schoolaid/fel), de schoolaid.
-- [rodmarzavala/infile-php](https://github.com/rodmarzavala/infile-php), de Rodmar Zavala.
-- [aalonzolu/digifact](https://github.com/aalonzolu/digifact), de AALONZOLU.
-- [Waguilar33/kakaw](https://github.com/Waguilar33/kakaw), de Will Aguilar.
+[MIT](LICENSE). Consulta [NOTICE](NOTICE) para la procedencia de los recursos externos de prueba.
+Copyright (c) 2026 Gustavo Seijas (Technovation)
 
 Este proyecto no está afiliado a la SAT, Infile ni Digifact y no constituye asesoría fiscal.

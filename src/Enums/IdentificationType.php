@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace TechPos\FelGt\Enums;
 
 /**
- * Tipo de identificacion del receptor. Los valores de cadena son provisionales
- * y deben verificarse contra el manual SAT vigente (ver docs/DECISIONES-F2.md).
+ * Tipos de identificación del receptor. Cada certificador admite su propio subconjunto.
  */
 enum IdentificationType: string
 {

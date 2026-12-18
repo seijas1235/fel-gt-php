@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TechPos\FelGt\Enums;
 
 /**
- * Naturaleza del item (`Item/@BienOServicio`). Valores provisionales, por verificar.
+ * Naturaleza del ítem en el atributo XML `BienOServicio`.
  */
 enum ItemType: string
 {

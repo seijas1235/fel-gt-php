@@ -17,6 +17,14 @@ jobs:
       matrix:
         php: ['8.2', '8.3', '8.4']
         laravel: ['^11.0', '^12.0', '^13.0']
+        include:
+          # Cada versión de Laravel se prueba con su versión de orchestra/testbench.
+          - laravel: '^11.0'
+            testbench: '^9.0'
+          - laravel: '^12.0'
+            testbench: '^10.0'
+          - laravel: '^13.0'
+            testbench: '^11.0'
         exclude:
           # orchestra/testbench 10 (Laravel 12) y 11 (Laravel 13) requieren PHP 8.3 o superior.
           - php: '8.2'
@@ -41,7 +49,14 @@ jobs:
           "illuminate/http:${{ matrix.laravel }}"
           --no-update --no-interaction
 
+      - name: Fijar la versión de orchestra/testbench de la matriz (solo en el runner)
+        run: composer require --dev "orchestra/testbench:${{ matrix.testbench }}" --no-update --no-interaction
+
+      # Todas las versiones 11.x de laravel/framework tienen avisos de seguridad publicados y Composer las bloquea.
+      # Solo en la prueba de compatibilidad con Laravel 11 se permite instalarlas; no afecta a lo que instala quien usa el paquete.
       - name: Instalar dependencias
+        env:
+          COMPOSER_NO_SECURITY_BLOCKING: ${{ matrix.laravel == '^11.0' && '1' || '' }}
         run: composer update --prefer-dist --no-interaction --no-progress
 
       - name: Verificar los XSD de SAT y W3C incluidos en el repositorio

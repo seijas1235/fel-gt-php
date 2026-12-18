@@ -5,6 +5,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Sin publicar]
 
+### Cambiado
+
+- La instalación se documenta desde Packagist: `composer require technovation/fel-gt-php`.
+
 ## [0.2.0] - 2026-12-17
 
 ### Cambiado

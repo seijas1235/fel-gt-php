@@ -2,6 +2,7 @@
 
 Librería PHP multicertificador para Factura Electrónica en Línea (FEL) de Guatemala, con integración para Laravel y soporte para Infile y Digifact.
 
+[![Packagist](https://img.shields.io/packagist/v/technovation/fel-gt-php)](https://packagist.org/packages/technovation/fel-gt-php)
 ![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)
 ![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777bb4)
 ![Laravel 11 | 12 | 13](https://img.shields.io/badge/Laravel-11%20%7C%2012%20%7C%2013-ff2d20)
@@ -29,15 +30,12 @@ aplicación Laravel, no es una API aparte.
 
 Requiere PHP 8.2 o superior con las extensiones `bcmath`, `dom` y `json`, y Laravel 11, 12 o 13.
 
-Agregue el repositorio de GitHub a su aplicación Laravel e instale la versión [0.2.0](https://github.com/seijas1235/fel-gt-php/tree/v0.2.0).
+Instale el paquete desde [Packagist](https://packagist.org/packages/technovation/fel-gt-php) y publique la configuración:
 
 ```bash
-composer config repositories.fel-gt vcs https://github.com/seijas1235/fel-gt-php.git
-composer require "technovation/fel-gt-php:^0.2"
+composer require technovation/fel-gt-php
 php artisan vendor:publish --tag=fel-gt-config
 ```
-
-Una vez registrado el paquete en el `composer.lock` de su aplicación, use `composer install` para reproducir la instalación.
 
 La configuración publicada define driver, ambiente, hosts y rutas de cada certificador, tiempos de espera y
 reintentos. No trae ningún secreto.

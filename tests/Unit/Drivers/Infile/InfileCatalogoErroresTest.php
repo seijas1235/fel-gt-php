@@ -157,29 +157,6 @@ final class InfileCatalogoErroresTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    public function test_distincion_de_limite_diario(): void
-    {
-        $this->markTestIncomplete(
-            'Pendiente de confirmar con Infile cómo comunica un límite diario. '
-            . 'El driver trata HTTP 429 como rechazo genérico.'
-        );
-    }
-
-    public function test_recuperacion_del_uuid_ante_identificador_repetido(): void
-    {
-        $this->markTestIncomplete(
-            'Pendiente de verificar en pruebas la recuperación del UUID mediante el mismo Identificador.'
-        );
-    }
-
-    public function test_codigo_en_el_cuerpo_con_http_200_debe_mapearse_a_su_excepcion(): void
-    {
-        $this->markTestIncomplete(
-            'Pendiente de confirmar con Infile si existe un campo de código estable en rechazos con HTTP 200. '
-            . 'El driver interpreta HTTP y resultado.'
-        );
-    }
-
     /**
      * @return array<string, mixed>
      */

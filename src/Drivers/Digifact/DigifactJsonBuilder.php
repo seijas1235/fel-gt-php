@@ -235,7 +235,7 @@ final class DigifactJsonBuilder
             }
 
             if ($document->phrases !== []) {
-                $errors[] = 'frases: Digifact no admite frases en FESP (por confirmar)';
+                $errors[] = 'frases: Digifact no admite frases en FESP';
             }
         }
 

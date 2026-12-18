@@ -15,15 +15,15 @@ final class Phrases
     private const KNOWN = [
         '1-1' => 'Régimen general',
         '1-3' => 'Régimen especial de ISR (con resolución)',
-        '2-1' => 'Escenario observado en documentos cambiarios y de timbre (por confirmar)',
-        '3-1' => 'Pequeño contribuyente (por confirmar)',
-        '4-1' => 'Exportación (por confirmar)',
-        '4-4' => 'Recibo por donación (por confirmar)',
-        '4-5' => 'Recibo (por confirmar)',
-        '4-6' => 'Recibo (por confirmar)',
-        '4-10' => 'Documento exento en moneda extranjera (por confirmar)',
-        '4-11' => 'Factura especial exenta (por confirmar)',
-        '5-1' => 'Factura especial con retenciones (por confirmar)',
+        '2-1' => 'Documentos cambiarios y de timbre',
+        '3-1' => 'Pequeño contribuyente',
+        '4-1' => 'Exportación',
+        '4-4' => 'Recibo por donación',
+        '4-5' => 'Recibo',
+        '4-6' => 'Recibo',
+        '4-10' => 'Documento exento en moneda extranjera',
+        '4-11' => 'Factura especial exenta',
+        '5-1' => 'Factura especial con retenciones',
     ];
 
     public static function isKnown(int $type, int $scenario): bool

@@ -5,7 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [0.1.0] - Sin publicar
 
-Primera versión preparada para publicación. Todavía no está en Packagist ni en un repositorio público.
+Primera versión preparada para publicación.
 
 ### Añadido
 
@@ -17,8 +17,7 @@ Primera versión preparada para publicación. Todavía no está en Packagist ni 
   `ConfigIssuerResolver`. Por defecto el paquete sigue en modo `multi`, sin emisor global.
 - Pruebas unitarias y de feature con `Http::fake()`, sin red.
 - Pruebas de integración opcionales (`tests/Integration`) que se omiten sin variables `FEL_GT_INTEGRATION_*`.
-- Documentación: README con estado de validación, SPEC de diseño, decisiones por fase y guía de uso como servicio
-  independiente (`docs/SERVICIO-API.md`).
+- Guía de instalación y uso en el [README](README.md), con [limitaciones por certificador](docs/ESTADO-Y-LIMITACIONES.md).
 - Archivos de publicación: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, flujo de CI con matriz
   PHP 8.2/8.3/8.4 y Laravel 11/12/13, y plantillas de issues y de pull request.
 
@@ -55,15 +54,4 @@ Primera versión preparada para publicación. Todavía no está en Packagist ni 
 
 ### Limitaciones conocidas
 
-- No certificado ni validado contra Infile ni contra Digifact por sus autores originales.
-- Infile: proceso unificado sin ruta documentada; la certificación `v2` por confirmar con el ambiente de pruebas.
-- Anulación de Digifact (`CancelFelGT`) no verificada en el ambiente de pruebas.
-- Digifact no soporta ítems con IVA exento (unidad gravable 2): lanza `UnsupportedOperationException`
-  (representación en NUC por confirmar, `docs/DECISIONES-F4.md` punto 8).
-- Sin contingencia, sin XSD oficial y sin consulta de NIT o CUI en el certificador.
-
-## Pendiente antes de publicar
-
-- Crear el repositorio `https://github.com/seijas1235/fel-gt-php`, subir `main` y la etiqueta `v0.1.0` (**pendiente**).
-- Registro en Packagist y webhook de actualización (**pendiente**).
-- Revisión de `NOTICE` y de las atribuciones antes de la 1.0 (**pendiente**).
+Consulta el [estado de las integraciones y las limitaciones por certificador](docs/ESTADO-Y-LIMITACIONES.md).

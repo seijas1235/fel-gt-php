@@ -7,8 +7,7 @@ namespace TechPos\FelGt\Support;
 use TechPos\FelGt\Exceptions\ValidationException;
 
 /**
- * Clave de idempotencia estable de una emision. Reintentar con la misma clave no duplica el DTE.
- * Formato provisional: 1 a 64 caracteres alfanumericos, guion o guion bajo.
+ * Referencia de emisión. Reutiliza la misma clave al reintentar la misma operación.
  */
 final readonly class IdempotencyKey
 {

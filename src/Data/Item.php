@@ -10,7 +10,7 @@ use TechPos\FelGt\Support\Validation;
 
 /**
  * Linea del documento. Los importes son cadenas decimales. Los totales se calculan con TaxCalculator.
- * Regla de esta version: como maximo un impuesto porcentual por item.
+ * Cada ítem admite como máximo un impuesto porcentual.
  * Un item sin impuesto exige `withoutTax = true` y `taxes = []`; Document decide si el tipo lo admite.
  */
 final readonly class Item

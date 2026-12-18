@@ -31,13 +31,12 @@ use TechPos\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
 /**
  * Valida el XML que genera XmlBuilder contra el XSD GT_Documento 0.2.0 (SAT Guatemala).
  *
- * El XSD vive en tests/Fixtures/xsd (ver su README: origen, versión y licencia).
+ * Los XSD oficiales y sus licencias se conservan en tests/Fixtures/xsd.
  *
- * Tres diferencias conocidas entre el documento generado y lo que el XSD exige por sí solo, que
- * NO se corrigen aquí (ver EXCLUIDOS y docs/DECISIONES-F3.md):
+ * La prueba usa una firma ficticia y contempla dos exclusiones de validación.
  *  - ds:Signature (FirmaEmisor) es obligatoria en el XSD; el XML sin firmar la añade Infile. Se
  *    inserta una firma ficticia mínima sólo para validar la estructura.
- *  - Los patrones de NITEmisor e IDReceptor en el XSD copiado llevan «$» y «^» como literales, así
+ *  - Los patrones de NITEmisor e IDReceptor en el XSD oficial 0.2.0 llevan «$» y «^» como literales, así
  *    que rechazan cualquier NIT. Se excluyen esos dos errores; el formato de NIT lo cubren las
  *    pruebas de Nit y de Support.
  *  - Los complementos (cfe, cfc, cex, cno) se validan con wildcard «strict» contra XSD que no
@@ -46,6 +45,10 @@ use TechPos\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
 final class InfileXsdTest extends TestCase
 {
     private const XSD_PATH = __DIR__ . '/../Fixtures/xsd/GT_Documento-0.2.0.xsd';
+
+    private const SIGNATURE_XSD = __DIR__ . '/../Fixtures/xsd/xmldsig-core-schema.xsd';
+
+    private const SIGNATURE_XSD_URI = 'http://www.w3.org/TR/2002/REC-xmldsig-core-20020212/xmldsig-core-schema.xsd';
 
     private const FIRMA_FICTICIA = '<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">'
         . '<ds:SignedInfo>'
@@ -242,7 +245,7 @@ final class InfileXsdTest extends TestCase
     }
 
     /**
-     * Hallazgo pendiente (ver docs/DECISIONES-F3.md): el driver emite la unidad gravable «BEBIDAS NO
+     * El driver emite la unidad gravable «BEBIDAS NO
      * ALCOHOLICAS», que el enumerado NombreCorto de este XSD 0.2.0 no incluye. Puede tratarse de una
      * versión más antigua del XSD que la que usa el driver; no se decide aquí.
      */
@@ -323,15 +326,21 @@ final class InfileXsdTest extends TestCase
      */
     private function schemaErrors(string $xml): array
     {
+        $this->assertFileIsReadable(self::XSD_PATH);
+        $this->assertFileIsReadable(self::SIGNATURE_XSD);
         $xml = str_replace('</dte:GTDocumento>', self::FIRMA_FICTICIA . '</dte:GTDocumento>', $xml);
 
         $dom = new DOMDocument();
+        $previousLoader = libxml_get_external_entity_loader();
         $previous = libxml_use_internal_errors(true);
+        libxml_set_external_entity_loader(static function (?string $publicId, string $systemId) {
+            return $systemId === self::SIGNATURE_XSD_URI ? fopen(self::SIGNATURE_XSD, 'rb') : null;
+        });
         libxml_clear_errors();
 
         try {
-            $dom->loadXML($xml);
-            $dom->schemaValidate(self::XSD_PATH);
+            $dom->loadXML($xml, LIBXML_NONET);
+            $dom->schemaValidateSource(file_get_contents(self::XSD_PATH));
 
             $errors = [];
             foreach (libxml_get_errors() as $error) {
@@ -346,6 +355,7 @@ final class InfileXsdTest extends TestCase
 
             return $errors;
         } finally {
+            libxml_set_external_entity_loader($previousLoader);
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
         }

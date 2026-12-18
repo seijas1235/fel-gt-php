@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
- * Configuracion de techpos/fel-gt. Ningun valor de este archivo es un secreto por si mismo: las claves
+ * Configuracion de seijas1235/fel-gt. Ningun valor de este archivo es un secreto por si mismo: las claves
  * de `single_issuer` se leen de variables de entorno y estan vacias si no se definen.
  *
  * Modo `multi` (por defecto): las credenciales, la URL base y las rutas llegan por llamada

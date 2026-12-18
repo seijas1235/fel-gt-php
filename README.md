@@ -1,4 +1,4 @@
-# techpos/fel-gt
+# seijas1235/fel-gt
 
 Facturación electrónica FEL de Guatemala para Laravel: un solo paquete, una sola API, certificadores Infile y Digifact.
 
@@ -11,7 +11,7 @@ Facturación electrónica FEL de Guatemala para Laravel: un solo paquete, una so
 
 ## ¿Qué es?
 
-`techpos/fel-gt` emite y anula Documentos Tributarios Electrónicos (DTE) de Guatemala (esquema SAT
+`seijas1235/fel-gt` emite y anula Documentos Tributarios Electrónicos (DTE) de Guatemala (esquema SAT
 `dte/fel/0.2.0`) a través de los certificadores **Infile** y **Digifact**, con un contrato común. Atiende a una
 aplicación con muchos emisores o con uno solo. No usa base de datos ni define rutas: se integra dentro de tu
 aplicación Laravel, no es una API aparte.
@@ -30,7 +30,7 @@ aplicación Laravel, no es una API aparte.
 Requiere PHP 8.2 o superior con las extensiones `bcmath`, `dom` y `json`, y Laravel 11, 12 o 13.
 
 ```bash
-composer require techpos/fel-gt
+composer require seijas1235/fel-gt
 php artisan vendor:publish --tag=fel-gt-config
 ```
 

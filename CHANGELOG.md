@@ -64,11 +64,6 @@ Primera versión preparada para publicación. Todavía no está en Packagist ni 
 
 ## Pendiente antes de publicar
 
-Datos que deben confirmarse antes de crear el repositorio público o publicar en Packagist. No están en
-`composer.json` porque todavía no son definitivos:
-
-- URL del repositorio: `https://github.com/techpos/fel-gt` (**por confirmar**).
-- Página de soporte y de inicio del paquete (**por confirmar**): se añadirán a `composer.json` cuando exista la URL.
-- Nombre final del paquete y del namespace (`techpos/fel-gt`, `TechPos\FelGt`) (**por confirmar**).
-- Registro en Packagist (**pendiente**).
+- Crear el repositorio `https://github.com/seijas1235/fel-gt`, subir `main` y la etiqueta `v0.1.0` (**pendiente**).
+- Registro en Packagist y webhook de actualización (**pendiente**).
 - Revisión de `NOTICE` y de las atribuciones antes de la 1.0 (**pendiente**).

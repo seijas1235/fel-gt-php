@@ -3,9 +3,9 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). El versionado sigue
 [SemVer](https://semver.org/lang/es/) con la salvedad de la serie 0.x: la API puede cambiar entre versiones menores.
 
-## [0.1.0] - Sin publicar
+## [0.1.0](https://github.com/seijas1235/fel-gt-php/tree/v0.1.0) - 2026-12-17
 
-Primera versión preparada para publicación.
+Primera versión de la librería PHP multicertificador para FEL Guatemala.
 
 ### Añadido
 

@@ -2,8 +2,7 @@
 
 ## Versiones con soporte
 
-El paquete está en la serie **0.x** y todavía no tiene una versión publicada. Solo la última versión recibe
-correcciones de seguridad.
+Las correcciones de seguridad se aplican a la última versión publicada de la [serie 0.x](https://github.com/seijas1235/fel-gt-php/tags).
 
 ## Cómo reportar una vulnerabilidad
 

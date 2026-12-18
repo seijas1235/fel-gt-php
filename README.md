@@ -29,10 +29,15 @@ aplicación Laravel, no es una API aparte.
 
 Requiere PHP 8.2 o superior con las extensiones `bcmath`, `dom` y `json`, y Laravel 11, 12 o 13.
 
+Agrega el repositorio de GitHub a tu aplicación Laravel e instala la versión [0.1.0](https://github.com/seijas1235/fel-gt-php/tree/v0.1.0).
+
 ```bash
-composer require seijas1235/fel-gt-php
+composer config repositories.fel-gt vcs https://github.com/seijas1235/fel-gt-php.git
+composer require "seijas1235/fel-gt-php:^0.1"
 php artisan vendor:publish --tag=fel-gt-config
 ```
+
+Una vez registrado el paquete en el `composer.lock` de tu aplicación, usa `composer install` para reproducir la instalación.
 
 La configuración publicada define driver, ambiente, hosts y rutas de cada certificador, tiempos de espera y
 reintentos. No trae ningún secreto.

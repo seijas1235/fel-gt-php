@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Drivers\Digifact;
+namespace Technovation\FelGt\Drivers\Digifact;
 
 use DateTimeImmutable;
 use Illuminate\Contracts\Cache\Repository;
-use TechPos\FelGt\Data\DigifactCredentials;
-use TechPos\FelGt\Support\GuatemalaClock;
+use Technovation\FelGt\Data\DigifactCredentials;
+use Technovation\FelGt\Support\GuatemalaClock;
 
 /**
  * Caché del token Bearer de Digifact, siempre por emisor (NIT, usuario y ambiente). Nunca hay un

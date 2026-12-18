@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Data;
+namespace Technovation\FelGt\Data;
 
-use TechPos\FelGt\Contracts\Credentials;
-use TechPos\FelGt\Enums\Environment;
-use TechPos\FelGt\Support\Endpoint;
-use TechPos\FelGt\Support\Redactor;
-use TechPos\FelGt\Support\Validation;
+use Technovation\FelGt\Contracts\Credentials;
+use Technovation\FelGt\Enums\Environment;
+use Technovation\FelGt\Support\Endpoint;
+use Technovation\FelGt\Support\Redactor;
+use Technovation\FelGt\Support\Validation;
 
 /**
  * Credenciales de Infile. Los secretos se ocultan en var_dump y en la serializacion.

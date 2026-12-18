@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Support;
+namespace Technovation\FelGt\Support;
 
 /**
  * Enmascara secretos y datos fiscales antes de registrar o exponer informacion.

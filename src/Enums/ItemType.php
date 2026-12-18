@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Enums;
+namespace Technovation\FelGt\Enums;
 
 /**
  * Naturaleza del ítem en el atributo XML `BienOServicio`.

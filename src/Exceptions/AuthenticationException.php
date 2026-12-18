@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Exceptions;
+namespace Technovation\FelGt\Exceptions;
 
 /**
  * Credenciales rechazadas o token no obtenido.

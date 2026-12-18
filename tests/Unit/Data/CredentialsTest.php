@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit\Data;
+namespace Technovation\FelGt\Tests\Unit\Data;
 
 use PHPUnit\Framework\TestCase;
-use TechPos\FelGt\Data\DigifactCredentials;
-use TechPos\FelGt\Data\InfileCredentials;
-use TechPos\FelGt\Enums\Environment;
-use TechPos\FelGt\Exceptions\ValidationException;
+use Technovation\FelGt\Data\DigifactCredentials;
+use Technovation\FelGt\Data\InfileCredentials;
+use Technovation\FelGt\Enums\Environment;
+use Technovation\FelGt\Exceptions\ValidationException;
 
 final class CredentialsTest extends TestCase
 {

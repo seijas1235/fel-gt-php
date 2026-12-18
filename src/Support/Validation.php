@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Support;
+namespace Technovation\FelGt\Support;
 
-use TechPos\FelGt\Exceptions\ValidationException;
+use Technovation\FelGt\Exceptions\ValidationException;
 
 /**
  * Lanza una ValidationException con todos los errores acumulados, si los hay.

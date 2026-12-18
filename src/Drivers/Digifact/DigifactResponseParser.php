@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Drivers\Digifact;
+namespace Technovation\FelGt\Drivers\Digifact;
 
 use DateTimeImmutable;
 use Illuminate\Http\Client\Response;
-use TechPos\FelGt\Data\DocumentStatus;
-use TechPos\FelGt\Data\IssueResult;
-use TechPos\FelGt\Data\VoidResult;
-use TechPos\FelGt\Enums\DocumentState;
-use TechPos\FelGt\Exceptions\AuthenticationException;
-use TechPos\FelGt\Exceptions\DuplicateReferenceException;
-use TechPos\FelGt\Exceptions\RejectedByCertifierException;
-use TechPos\FelGt\Exceptions\ServiceUnavailableException;
-use TechPos\FelGt\Support\GuatemalaClock;
-use TechPos\FelGt\Support\Redactor;
+use Technovation\FelGt\Data\DocumentStatus;
+use Technovation\FelGt\Data\IssueResult;
+use Technovation\FelGt\Data\VoidResult;
+use Technovation\FelGt\Enums\DocumentState;
+use Technovation\FelGt\Exceptions\AuthenticationException;
+use Technovation\FelGt\Exceptions\DuplicateReferenceException;
+use Technovation\FelGt\Exceptions\RejectedByCertifierException;
+use Technovation\FelGt\Exceptions\ServiceUnavailableException;
+use Technovation\FelGt\Support\GuatemalaClock;
+use Technovation\FelGt\Support\Redactor;
 
 /**
  * Convierte las respuestas HTTP de Digifact en resultados o excepciones tipadas.

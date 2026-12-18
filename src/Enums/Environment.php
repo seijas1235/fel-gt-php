@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Enums;
+namespace Technovation\FelGt\Enums;
 
 /**
  * Ambiente del certificador. Las URLs se toman de la configuracion por ambiente.

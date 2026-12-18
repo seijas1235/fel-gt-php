@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Data;
+namespace Technovation\FelGt\Data;
 
-use TechPos\FelGt\Enums\TaxType;
+use Technovation\FelGt\Enums\TaxType;
 
 /**
  * Resultado calculado de un impuesto sobre un item (base gravable, monto y cantidad si aplica).

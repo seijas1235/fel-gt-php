@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Data;
+namespace Technovation\FelGt\Data;
 
 /**
  * Totales calculados de un item, con escala de 6 decimales.

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Data;
+namespace Technovation\FelGt\Data;
 
 use DateTimeImmutable;
-use TechPos\FelGt\Support\GuatemalaClock;
-use TechPos\FelGt\Support\Validation;
+use Technovation\FelGt\Support\GuatemalaClock;
+use Technovation\FelGt\Support\Validation;
 
 /**
  * Solicitud de anulacion de un DTE ya certificado.

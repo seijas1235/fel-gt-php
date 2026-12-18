@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Integration;
+namespace Technovation\FelGt\Tests\Integration;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use TechPos\FelGt\Data\InfileCredentials;
-use TechPos\FelGt\Data\VoidRequest;
-use TechPos\FelGt\Enums\Environment;
-use TechPos\FelGt\FelGtManager;
-use TechPos\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
+use Technovation\FelGt\Data\InfileCredentials;
+use Technovation\FelGt\Data\VoidRequest;
+use Technovation\FelGt\Enums\Environment;
+use Technovation\FelGt\FelGtManager;
+use Technovation\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
 
 /**
  * Emite una FACT de prueba en el ambiente de pruebas de Infile y la anula.

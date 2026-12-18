@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Data;
+namespace Technovation\FelGt\Data;
 
-use TechPos\FelGt\Enums\IdentificationType;
-use TechPos\FelGt\Support\Cui;
-use TechPos\FelGt\Support\Nit;
-use TechPos\FelGt\Support\Validation;
+use Technovation\FelGt\Enums\IdentificationType;
+use Technovation\FelGt\Support\Cui;
+use Technovation\FelGt\Support\Nit;
+use Technovation\FelGt\Support\Validation;
 
 /**
  * Receptor del documento. Un NIT o CUI se valida en formato y digito verificador.

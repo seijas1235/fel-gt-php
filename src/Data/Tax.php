@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Data;
+namespace Technovation\FelGt\Data;
 
-use TechPos\FelGt\Enums\TaxType;
-use TechPos\FelGt\Support\Money;
-use TechPos\FelGt\Support\Validation;
+use Technovation\FelGt\Enums\TaxType;
+use Technovation\FelGt\Support\Money;
+use Technovation\FelGt\Support\Validation;
 
 /**
  * Declaracion de un impuesto sobre un item.

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Integration;
+namespace Technovation\FelGt\Tests\Integration;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use TechPos\FelGt\Data\DigifactCredentials;
-use TechPos\FelGt\Data\VoidRequest;
-use TechPos\FelGt\Enums\Environment;
-use TechPos\FelGt\FelGtManager;
+use Technovation\FelGt\Data\DigifactCredentials;
+use Technovation\FelGt\Data\VoidRequest;
+use Technovation\FelGt\Enums\Environment;
+use Technovation\FelGt\FelGtManager;
 
 /**
  * Certifica una FACT de prueba en el ambiente de pruebas de Digifact y la anula.

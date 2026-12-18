@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Data;
+namespace Technovation\FelGt\Data;
 
-use TechPos\FelGt\Contracts\Credentials;
+use Technovation\FelGt\Contracts\Credentials;
 
 /**
  * Par emisor + credenciales devuelto por el resolver de la aplicacion.

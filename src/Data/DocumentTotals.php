@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Data;
+namespace Technovation\FelGt\Data;
 
 /**
  * Totales del documento: gran total y totales por impuesto con escala de 2 decimales.

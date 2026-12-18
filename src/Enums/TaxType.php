@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Enums;
+namespace Technovation\FelGt\Enums;
 
 /**
  * Tipos de impuesto. El valor es el `NombreCorto` que usa el XML SAT.

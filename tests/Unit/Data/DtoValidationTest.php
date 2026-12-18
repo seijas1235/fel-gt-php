@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit\Data;
+namespace Technovation\FelGt\Tests\Unit\Data;
 
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
-use TechPos\FelGt\Data\Address;
-use TechPos\FelGt\Data\Document;
-use TechPos\FelGt\Data\IssueResult;
-use TechPos\FelGt\Data\Issuer;
-use TechPos\FelGt\Data\Item;
-use TechPos\FelGt\Data\Phrase;
-use TechPos\FelGt\Data\ReferenceNote;
-use TechPos\FelGt\Data\Receiver;
-use TechPos\FelGt\Data\Tax;
-use TechPos\FelGt\Data\VoidRequest;
-use TechPos\FelGt\Enums\Currency;
-use TechPos\FelGt\Enums\DocumentType;
-use TechPos\FelGt\Enums\IdentificationType;
-use TechPos\FelGt\Enums\ItemType;
-use TechPos\FelGt\Enums\TaxType;
-use TechPos\FelGt\Enums\VatAffiliation;
-use TechPos\FelGt\Exceptions\ValidationException;
-use TechPos\FelGt\Support\IdempotencyKey;
+use Technovation\FelGt\Data\Address;
+use Technovation\FelGt\Data\Document;
+use Technovation\FelGt\Data\IssueResult;
+use Technovation\FelGt\Data\Issuer;
+use Technovation\FelGt\Data\Item;
+use Technovation\FelGt\Data\Phrase;
+use Technovation\FelGt\Data\ReferenceNote;
+use Technovation\FelGt\Data\Receiver;
+use Technovation\FelGt\Data\Tax;
+use Technovation\FelGt\Data\VoidRequest;
+use Technovation\FelGt\Enums\Currency;
+use Technovation\FelGt\Enums\DocumentType;
+use Technovation\FelGt\Enums\IdentificationType;
+use Technovation\FelGt\Enums\ItemType;
+use Technovation\FelGt\Enums\TaxType;
+use Technovation\FelGt\Enums\VatAffiliation;
+use Technovation\FelGt\Exceptions\ValidationException;
+use Technovation\FelGt\Support\IdempotencyKey;
 
 final class DtoValidationTest extends TestCase
 {

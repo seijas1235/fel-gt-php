@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Catalogs;
+namespace Technovation\FelGt\Catalogs;
 
 /**
  * Descripciones de una parte del catálogo FEL. Una combinación numérica puede ser válida aunque no aparezca aquí.

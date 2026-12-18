@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Drivers\Infile;
+namespace Technovation\FelGt\Drivers\Infile;
 
-use TechPos\FelGt\Data\InfileCredentials;
-use TechPos\FelGt\Enums\Environment;
-use TechPos\FelGt\Exceptions\ConfigurationException;
+use Technovation\FelGt\Data\InfileCredentials;
+use Technovation\FelGt\Enums\Environment;
+use Technovation\FelGt\Exceptions\ConfigurationException;
 
 /**
  * Configuración del driver Infile tomada de `config/fel-gt.php` (sección `drivers.infile`).

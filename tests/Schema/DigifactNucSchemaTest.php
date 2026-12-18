@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Schema;
+namespace Technovation\FelGt\Tests\Schema;
 
 use JsonSchema\Constraints\Constraint;
 use JsonSchema\Validator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use TechPos\FelGt\Catalogs\PhraseRules;
-use TechPos\FelGt\Data\Document;
-use TechPos\FelGt\Data\Item;
-use TechPos\FelGt\Data\Phrase;
-use TechPos\FelGt\Data\Receiver;
-use TechPos\FelGt\Data\Tax;
-use TechPos\FelGt\Drivers\Digifact\DigifactJsonBuilder;
-use TechPos\FelGt\Enums\DocumentType;
-use TechPos\FelGt\Enums\IdentificationType;
-use TechPos\FelGt\Enums\ItemType;
-use TechPos\FelGt\Enums\PricePolicy;
-use TechPos\FelGt\Tax\TaxCalculator;
-use TechPos\FelGt\Tests\Unit\Drivers\Digifact\DigifactFixtures;
+use Technovation\FelGt\Catalogs\PhraseRules;
+use Technovation\FelGt\Data\Document;
+use Technovation\FelGt\Data\Item;
+use Technovation\FelGt\Data\Phrase;
+use Technovation\FelGt\Data\Receiver;
+use Technovation\FelGt\Data\Tax;
+use Technovation\FelGt\Drivers\Digifact\DigifactJsonBuilder;
+use Technovation\FelGt\Enums\DocumentType;
+use Technovation\FelGt\Enums\IdentificationType;
+use Technovation\FelGt\Enums\ItemType;
+use Technovation\FelGt\Enums\PricePolicy;
+use Technovation\FelGt\Tax\TaxCalculator;
+use Technovation\FelGt\Tests\Unit\Drivers\Digifact\DigifactFixtures;
 
 /**
  * Valida el JSON NUC que arma DigifactJsonBuilder contra el esquema oficial de Digifact.

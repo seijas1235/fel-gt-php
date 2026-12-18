@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Data;
+namespace Technovation\FelGt\Data;
 
-use TechPos\FelGt\Enums\ItemType;
-use TechPos\FelGt\Support\Money;
-use TechPos\FelGt\Support\Validation;
+use Technovation\FelGt\Enums\ItemType;
+use Technovation\FelGt\Support\Money;
+use Technovation\FelGt\Support\Validation;
 
 /**
  * Linea del documento. Los importes son cadenas decimales. Los totales se calculan con TaxCalculator.

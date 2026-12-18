@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Exceptions;
+namespace Technovation\FelGt\Exceptions;
 
 /**
  * Error de validacion local, antes de enviar nada al certificador.

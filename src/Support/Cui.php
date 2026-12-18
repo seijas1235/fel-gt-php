@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Support;
+namespace Technovation\FelGt\Support;
 
 /**
  * CUI (DPI) de Guatemala de 13 digitos: 8 correlativos, 1 verificador (modulo 11

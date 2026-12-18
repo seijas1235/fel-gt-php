@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit\Drivers\Digifact;
+namespace Technovation\FelGt\Tests\Unit\Drivers\Digifact;
 
 use DateTimeImmutable;
 use DateTimeZone;
@@ -10,9 +10,9 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Orchestra\Testbench\TestCase;
-use TechPos\FelGt\Drivers\Digifact\DigifactProvider;
-use TechPos\FelGt\Drivers\Digifact\TokenStore;
-use TechPos\FelGt\Exceptions\AuthenticationException;
+use Technovation\FelGt\Drivers\Digifact\DigifactProvider;
+use Technovation\FelGt\Drivers\Digifact\TokenStore;
+use Technovation\FelGt\Exceptions\AuthenticationException;
 
 final class DigifactAuthTest extends TestCase
 {

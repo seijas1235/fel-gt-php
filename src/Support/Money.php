@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Support;
+namespace Technovation\FelGt\Support;
 
 /**
  * Aritmetica decimal exacta con bcmath. Los importes son cadenas decimales; nunca floats.

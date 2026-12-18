@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Exceptions;
+namespace Technovation\FelGt\Exceptions;
 
 /**
  * El certificador o la SAT rechazaron el documento. Los mensajes son los del certificador.

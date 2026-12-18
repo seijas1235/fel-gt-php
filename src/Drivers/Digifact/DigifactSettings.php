@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Drivers\Digifact;
+namespace Technovation\FelGt\Drivers\Digifact;
 
-use TechPos\FelGt\Enums\Environment;
-use TechPos\FelGt\Exceptions\ConfigurationException;
+use Technovation\FelGt\Enums\Environment;
+use Technovation\FelGt\Exceptions\ConfigurationException;
 
 /**
  * Configuración del driver Digifact tomada de `config/fel-gt.php` (sección `drivers.digifact`).

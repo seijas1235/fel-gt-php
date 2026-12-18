@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit\Support;
+namespace Technovation\FelGt\Tests\Unit\Support;
 
 use PHPUnit\Framework\TestCase;
-use TechPos\FelGt\Data\DigifactCredentials;
-use TechPos\FelGt\Data\InfileCredentials;
-use TechPos\FelGt\Data\ResolvedIssuer;
-use TechPos\FelGt\Enums\Environment;
-use TechPos\FelGt\Enums\VatAffiliation;
-use TechPos\FelGt\Exceptions\ConfigurationException;
-use TechPos\FelGt\Support\ConfigIssuerResolver;
+use Technovation\FelGt\Data\DigifactCredentials;
+use Technovation\FelGt\Data\InfileCredentials;
+use Technovation\FelGt\Data\ResolvedIssuer;
+use Technovation\FelGt\Enums\Environment;
+use Technovation\FelGt\Enums\VatAffiliation;
+use Technovation\FelGt\Exceptions\ConfigurationException;
+use Technovation\FelGt\Support\ConfigIssuerResolver;
 
 final class ConfigIssuerResolverTest extends TestCase
 {
@@ -105,7 +105,7 @@ final class ConfigIssuerResolverTest extends TestCase
 
     public function test_invalid_nit_is_reported_by_the_issuer_validation(): void
     {
-        $this->expectException(\TechPos\FelGt\Exceptions\ValidationException::class);
+        $this->expectException(\Technovation\FelGt\Exceptions\ValidationException::class);
 
         (new ConfigIssuerResolver($this->infileConfig(['tax_id' => '1234567-0'])))->resolve();
     }

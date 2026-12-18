@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Contracts;
+namespace Technovation\FelGt\Contracts;
 
-use TechPos\FelGt\Data\Person;
-use TechPos\FelGt\Data\Taxpayer;
+use Technovation\FelGt\Data\Person;
+use Technovation\FelGt\Data\Taxpayer;
 
 /**
  * Consulta de NIT y CUI al certificador. Opcional: solo la implementan los drivers que la ofrecen.

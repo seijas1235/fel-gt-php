@@ -5,6 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **Incompatible:** el paquete pasa a llamarse `technovation/fel-gt-php` y el namespace de `TechPos\FelGt` a
+  `Technovation\FelGt`. Quien use 0.1.0 debe reemplazar el paquete y actualizar los `use` y la fachada.
+
 ## [0.1.0] - 2026-12-17
 
 Primera versión pública de la librería PHP multicertificador para FEL Guatemala.

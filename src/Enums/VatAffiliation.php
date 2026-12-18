@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Enums;
+namespace Technovation\FelGt\Enums;
 
 /**
  * Afiliacion al IVA del emisor (`Emisor/@AfiliacionIVA`).

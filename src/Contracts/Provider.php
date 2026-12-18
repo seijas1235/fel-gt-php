@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Contracts;
+namespace Technovation\FelGt\Contracts;
 
-use TechPos\FelGt\Data\Document;
-use TechPos\FelGt\Data\DocumentStatus;
-use TechPos\FelGt\Data\IssueResult;
-use TechPos\FelGt\Data\VoidRequest;
-use TechPos\FelGt\Data\VoidResult;
-use TechPos\FelGt\Enums\DocumentType;
+use Technovation\FelGt\Data\Document;
+use Technovation\FelGt\Data\DocumentStatus;
+use Technovation\FelGt\Data\IssueResult;
+use Technovation\FelGt\Data\VoidRequest;
+use Technovation\FelGt\Data\VoidResult;
+use Technovation\FelGt\Enums\DocumentType;
 
 /**
  * Contrato que implementa cada driver (Infile, Digifact o el FakeProvider de pruebas).

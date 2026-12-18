@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Data;
+namespace Technovation\FelGt\Data;
 
 use DateTimeImmutable;
-use TechPos\FelGt\Exceptions\ValidationException;
-use TechPos\FelGt\Support\Redactor;
+use Technovation\FelGt\Exceptions\ValidationException;
+use Technovation\FelGt\Support\Redactor;
 
 /**
  * Resultado de una emision certificada. La respuesta bruta ya pasa por el Redactor.

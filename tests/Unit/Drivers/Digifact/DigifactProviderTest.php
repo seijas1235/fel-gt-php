@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit\Drivers\Digifact;
+namespace Technovation\FelGt\Tests\Unit\Drivers\Digifact;
 
 use DateTimeImmutable;
 use DateTimeZone;
@@ -10,26 +10,26 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Orchestra\Testbench\TestCase;
-use TechPos\FelGt\Data\Complement;
-use TechPos\FelGt\Data\InfileCredentials;
-use TechPos\FelGt\Data\Item;
-use TechPos\FelGt\Data\Phrase;
-use TechPos\FelGt\Data\Tax;
-use TechPos\FelGt\Data\VoidRequest;
-use TechPos\FelGt\Drivers\Digifact\DigifactProvider;
-use TechPos\FelGt\Enums\DocumentState;
-use TechPos\FelGt\Enums\DocumentType;
-use TechPos\FelGt\Enums\Environment;
-use TechPos\FelGt\Enums\ItemType;
-use TechPos\FelGt\Enums\TaxType;
-use TechPos\FelGt\Exceptions\AuthenticationException;
-use TechPos\FelGt\Exceptions\ConfigurationException;
-use TechPos\FelGt\Exceptions\DuplicateReferenceException;
-use TechPos\FelGt\Exceptions\RejectedByCertifierException;
-use TechPos\FelGt\Exceptions\ServiceUnavailableException;
-use TechPos\FelGt\Exceptions\UnsupportedOperationException;
-use TechPos\FelGt\Exceptions\ValidationException;
-use TechPos\FelGt\Support\IdempotencyKey;
+use Technovation\FelGt\Data\Complement;
+use Technovation\FelGt\Data\InfileCredentials;
+use Technovation\FelGt\Data\Item;
+use Technovation\FelGt\Data\Phrase;
+use Technovation\FelGt\Data\Tax;
+use Technovation\FelGt\Data\VoidRequest;
+use Technovation\FelGt\Drivers\Digifact\DigifactProvider;
+use Technovation\FelGt\Enums\DocumentState;
+use Technovation\FelGt\Enums\DocumentType;
+use Technovation\FelGt\Enums\Environment;
+use Technovation\FelGt\Enums\ItemType;
+use Technovation\FelGt\Enums\TaxType;
+use Technovation\FelGt\Exceptions\AuthenticationException;
+use Technovation\FelGt\Exceptions\ConfigurationException;
+use Technovation\FelGt\Exceptions\DuplicateReferenceException;
+use Technovation\FelGt\Exceptions\RejectedByCertifierException;
+use Technovation\FelGt\Exceptions\ServiceUnavailableException;
+use Technovation\FelGt\Exceptions\UnsupportedOperationException;
+use Technovation\FelGt\Exceptions\ValidationException;
+use Technovation\FelGt\Support\IdempotencyKey;
 
 final class DigifactProviderTest extends TestCase
 {
@@ -630,7 +630,7 @@ final class DigifactProviderTest extends TestCase
     }
 
     /**
-     * @param list<\TechPos\FelGt\Data\Tax> $taxes
+     * @param list<\Technovation\FelGt\Data\Tax> $taxes
      */
     private function itemWithTaxes(array $taxes): Item
     {

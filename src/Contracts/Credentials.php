@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Contracts;
+namespace Technovation\FelGt\Contracts;
 
-use TechPos\FelGt\Enums\Environment;
+use Technovation\FelGt\Enums\Environment;
 
 /**
  * Credenciales de un emisor ante un certificador. Se pasan en cada llamada;

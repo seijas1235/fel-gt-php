@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Enums;
+namespace Technovation\FelGt\Enums;
 
 /**
  * Estado de un DTE segun la consulta al certificador.

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Data;
+namespace Technovation\FelGt\Data;
 
 use DateTimeImmutable;
-use TechPos\FelGt\Enums\Currency;
-use TechPos\FelGt\Enums\DocumentType;
-use TechPos\FelGt\Enums\PricePolicy;
-use TechPos\FelGt\Support\GuatemalaClock;
-use TechPos\FelGt\Support\IdempotencyKey;
-use TechPos\FelGt\Support\Validation;
+use Technovation\FelGt\Enums\Currency;
+use Technovation\FelGt\Enums\DocumentType;
+use Technovation\FelGt\Enums\PricePolicy;
+use Technovation\FelGt\Support\GuatemalaClock;
+use Technovation\FelGt\Support\IdempotencyKey;
+use Technovation\FelGt\Support\Validation;
 
 /**
  * Documento tributario a emitir. La fecha se guarda en America/Guatemala.

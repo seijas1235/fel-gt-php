@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit\Testing;
+namespace Technovation\FelGt\Tests\Unit\Testing;
 
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
-use TechPos\FelGt\Data\Address;
-use TechPos\FelGt\Data\Document;
-use TechPos\FelGt\Data\Issuer;
-use TechPos\FelGt\Data\Item;
-use TechPos\FelGt\Data\InfileCredentials;
-use TechPos\FelGt\Data\Receiver;
-use TechPos\FelGt\Data\Tax;
-use TechPos\FelGt\Enums\Currency;
-use TechPos\FelGt\Enums\DocumentState;
-use TechPos\FelGt\Enums\DocumentType;
-use TechPos\FelGt\Enums\IdentificationType;
-use TechPos\FelGt\Enums\ItemType;
-use TechPos\FelGt\Enums\VatAffiliation;
-use TechPos\FelGt\Support\IdempotencyKey;
-use TechPos\FelGt\Testing\FakeProvider;
-use TechPos\FelGt\Data\VoidRequest;
+use Technovation\FelGt\Data\Address;
+use Technovation\FelGt\Data\Document;
+use Technovation\FelGt\Data\Issuer;
+use Technovation\FelGt\Data\Item;
+use Technovation\FelGt\Data\InfileCredentials;
+use Technovation\FelGt\Data\Receiver;
+use Technovation\FelGt\Data\Tax;
+use Technovation\FelGt\Enums\Currency;
+use Technovation\FelGt\Enums\DocumentState;
+use Technovation\FelGt\Enums\DocumentType;
+use Technovation\FelGt\Enums\IdentificationType;
+use Technovation\FelGt\Enums\ItemType;
+use Technovation\FelGt\Enums\VatAffiliation;
+use Technovation\FelGt\Support\IdempotencyKey;
+use Technovation\FelGt\Testing\FakeProvider;
+use Technovation\FelGt\Data\VoidRequest;
 
 final class FakeProviderTest extends TestCase
 {

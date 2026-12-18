@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Drivers\Infile;
+namespace Technovation\FelGt\Drivers\Infile;
 
 use DOMDocument;
 use DOMElement;
-use TechPos\FelGt\Exceptions\ValidationException;
+use Technovation\FelGt\Exceptions\ValidationException;
 
 /**
  * Utilidades para construir XML con DOMDocument: los valores se escapan por la propia API de DOM

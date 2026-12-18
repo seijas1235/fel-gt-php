@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Drivers\Digifact;
+namespace Technovation\FelGt\Drivers\Digifact;
 
 use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
-use TechPos\FelGt\Data\DigifactCredentials;
-use TechPos\FelGt\Exceptions\AuthenticationException;
-use TechPos\FelGt\Exceptions\ServiceUnavailableException;
+use Technovation\FelGt\Data\DigifactCredentials;
+use Technovation\FelGt\Exceptions\AuthenticationException;
+use Technovation\FelGt\Exceptions\ServiceUnavailableException;
 
 /**
  * Cliente HTTP de Digifact (NUC). Cada llamada recibe las credenciales del emisor; el token se

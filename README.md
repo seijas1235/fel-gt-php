@@ -1,4 +1,4 @@
-# seijas1235/fel-gt-php
+# technovation/fel-gt-php
 
 Librería PHP multicertificador para Factura Electrónica en Línea (FEL) de Guatemala, con integración para Laravel y soporte para Infile y Digifact.
 
@@ -11,7 +11,7 @@ Librería PHP multicertificador para Factura Electrónica en Línea (FEL) de Gua
 
 ## ¿Qué es?
 
-`seijas1235/fel-gt-php` emite y anula Documentos Tributarios Electrónicos (DTE) de Guatemala (esquema SAT
+`technovation/fel-gt-php` emite y anula Documentos Tributarios Electrónicos (DTE) de Guatemala (esquema SAT
 `dte/fel/0.2.0`) a través de los certificadores **Infile** y **Digifact**, con un contrato común. Atiende a una
 aplicación con muchos emisores o con uno solo. No usa base de datos ni define rutas: se integra dentro de su
 aplicación Laravel, no es una API aparte.
@@ -29,11 +29,11 @@ aplicación Laravel, no es una API aparte.
 
 Requiere PHP 8.2 o superior con las extensiones `bcmath`, `dom` y `json`, y Laravel 11, 12 o 13.
 
-Agregue el repositorio de GitHub a su aplicación Laravel e instale la versión [0.1.0](https://github.com/seijas1235/fel-gt-php/tree/v0.1.0).
+Agregue el repositorio de GitHub a su aplicación Laravel e instale la versión [0.2.0](https://github.com/seijas1235/fel-gt-php/tree/v0.2.0).
 
 ```bash
 composer config repositories.fel-gt vcs https://github.com/seijas1235/fel-gt-php.git
-composer require "seijas1235/fel-gt-php:^0.1"
+composer require "technovation/fel-gt-php:^0.2"
 php artisan vendor:publish --tag=fel-gt-config
 ```
 
@@ -47,24 +47,24 @@ reintentos. No trae ningún secreto.
 Emitir una factura (FACT) con Infile, con las credenciales entregadas en la llamada. Todos los datos son ficticios.
 
 ```php
-use TechPos\FelGt\Data\Address;
-use TechPos\FelGt\Data\Document;
-use TechPos\FelGt\Data\InfileCredentials;
-use TechPos\FelGt\Data\Issuer;
-use TechPos\FelGt\Data\Item;
-use TechPos\FelGt\Data\Phrase;
-use TechPos\FelGt\Data\Receiver;
-use TechPos\FelGt\Data\Tax;
-use TechPos\FelGt\Data\VoidRequest;
-use TechPos\FelGt\Enums\Currency;
-use TechPos\FelGt\Enums\DocumentType;
-use TechPos\FelGt\Enums\Environment;
-use TechPos\FelGt\Enums\IdentificationType;
-use TechPos\FelGt\Enums\ItemType;
-use TechPos\FelGt\Enums\PricePolicy;
-use TechPos\FelGt\Enums\VatAffiliation;
-use TechPos\FelGt\Facades\FelGt;
-use TechPos\FelGt\Support\IdempotencyKey;
+use Technovation\FelGt\Data\Address;
+use Technovation\FelGt\Data\Document;
+use Technovation\FelGt\Data\InfileCredentials;
+use Technovation\FelGt\Data\Issuer;
+use Technovation\FelGt\Data\Item;
+use Technovation\FelGt\Data\Phrase;
+use Technovation\FelGt\Data\Receiver;
+use Technovation\FelGt\Data\Tax;
+use Technovation\FelGt\Data\VoidRequest;
+use Technovation\FelGt\Enums\Currency;
+use Technovation\FelGt\Enums\DocumentType;
+use Technovation\FelGt\Enums\Environment;
+use Technovation\FelGt\Enums\IdentificationType;
+use Technovation\FelGt\Enums\ItemType;
+use Technovation\FelGt\Enums\PricePolicy;
+use Technovation\FelGt\Enums\VatAffiliation;
+use Technovation\FelGt\Facades\FelGt;
+use Technovation\FelGt\Support\IdempotencyKey;
 
 $credentials = new InfileCredentials(
     user: 'usuario_ficticio',
@@ -147,7 +147,7 @@ No hay emisor global. Registre un resolver que, dada una clave (por ejemplo el i
 emisor y sus credenciales leídos de su base de datos:
 
 ```php
-use TechPos\FelGt\Facades\FelGt;
+use Technovation\FelGt\Facades\FelGt;
 
 // En un service provider.
 FelGt::resolveIssuerUsing(function (string $companyId): array {
@@ -215,7 +215,7 @@ Las notas de crédito y débito exigen la referencia al documento afectado. Todo
 
 ## Manejo de errores
 
-Todas las excepciones extienden `TechPos\FelGt\Exceptions\FelException`.
+Todas las excepciones extienden `Technovation\FelGt\Exceptions\FelException`.
 
 | Excepción | Cuándo |
 |---|---|
@@ -230,8 +230,8 @@ Todas las excepciones extienden `TechPos\FelGt\Exceptions\FelException`.
 Para probar su aplicación sin red, sustituya el driver por `FakeProvider`:
 
 ```php
-use TechPos\FelGt\Facades\FelGt;
-use TechPos\FelGt\Testing\FakeProvider;
+use Technovation\FelGt\Facades\FelGt;
+use Technovation\FelGt\Testing\FakeProvider;
 
 $fake = new FakeProvider();
 FelGt::extend('infile', fn () => $fake);

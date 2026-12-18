@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt;
+namespace Technovation\FelGt;
 
 use Closure;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
-use TechPos\FelGt\Contracts\Provider;
-use TechPos\FelGt\Drivers\Digifact\DigifactProvider;
-use TechPos\FelGt\Data\ResolvedIssuer;
-use TechPos\FelGt\Drivers\Infile\InfileProvider;
-use TechPos\FelGt\Enums\Rounding;
-use TechPos\FelGt\Exceptions\ConfigurationException;
-use TechPos\FelGt\Support\ConfigIssuerResolver;
+use Technovation\FelGt\Contracts\Provider;
+use Technovation\FelGt\Drivers\Digifact\DigifactProvider;
+use Technovation\FelGt\Data\ResolvedIssuer;
+use Technovation\FelGt\Drivers\Infile\InfileProvider;
+use Technovation\FelGt\Enums\Rounding;
+use Technovation\FelGt\Exceptions\ConfigurationException;
+use Technovation\FelGt\Support\ConfigIssuerResolver;
 
 /**
  * Registra el manager como singleton, los drivers Infile y Digifact, y publica la configuracion. Sin migraciones ni rutas.

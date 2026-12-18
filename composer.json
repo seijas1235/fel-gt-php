@@ -1,5 +1,5 @@
 {
-    "name": "seijas1235/fel-gt-php",
+    "name": "technovation/fel-gt-php",
     "description": "Librería PHP multicertificador para FEL Guatemala, con integración para Laravel y soporte para Infile y Digifact, sin base de datos.",
     "type": "library",
     "license": "MIT",
@@ -26,18 +26,18 @@
     },
     "autoload": {
         "psr-4": {
-            "TechPos\\FelGt\\": "src/"
+            "Technovation\\FelGt\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "TechPos\\FelGt\\Tests\\": "tests/"
+            "Technovation\\FelGt\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
-            "providers": ["TechPos\\FelGt\\FelGtServiceProvider"],
-            "aliases": {"FelGt": "TechPos\\FelGt\\Facades\\FelGt"}
+            "providers": ["Technovation\\FelGt\\FelGtServiceProvider"],
+            "aliases": {"FelGt": "Technovation\\FelGt\\Facades\\FelGt"}
         }
     },
     "config": {

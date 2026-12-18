@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit\Support;
+namespace Technovation\FelGt\Tests\Unit\Support;
 
 use PHPUnit\Framework\TestCase;
-use TechPos\FelGt\Data\Address;
-use TechPos\FelGt\Data\Issuer;
-use TechPos\FelGt\Enums\VatAffiliation;
-use TechPos\FelGt\Exceptions\ValidationException;
-use TechPos\FelGt\Support\Nit;
+use Technovation\FelGt\Data\Address;
+use Technovation\FelGt\Data\Issuer;
+use Technovation\FelGt\Enums\VatAffiliation;
+use Technovation\FelGt\Exceptions\ValidationException;
+use Technovation\FelGt\Support\Nit;
 
 final class NitDemoTest extends TestCase
 {

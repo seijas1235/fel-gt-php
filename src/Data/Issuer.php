@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Data;
+namespace Technovation\FelGt\Data;
 
-use TechPos\FelGt\Enums\VatAffiliation;
-use TechPos\FelGt\Support\Nit;
-use TechPos\FelGt\Support\Validation;
+use Technovation\FelGt\Enums\VatAffiliation;
+use Technovation\FelGt\Support\Nit;
+use Technovation\FelGt\Support\Validation;
 
 /**
  * Emisor del documento. Sus datos fiscales se entregan en cada llamada.

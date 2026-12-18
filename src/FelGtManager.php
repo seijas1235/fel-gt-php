@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt;
+namespace Technovation\FelGt;
 
 use Closure;
-use TechPos\FelGt\Contracts\Credentials;
-use TechPos\FelGt\Contracts\Provider;
-use TechPos\FelGt\Data\Issuer;
-use TechPos\FelGt\Data\ResolvedIssuer;
-use TechPos\FelGt\Exceptions\ConfigurationException;
+use Technovation\FelGt\Contracts\Credentials;
+use Technovation\FelGt\Contracts\Provider;
+use Technovation\FelGt\Data\Issuer;
+use Technovation\FelGt\Data\ResolvedIssuer;
+use Technovation\FelGt\Exceptions\ConfigurationException;
 
 /**
  * Punto de entrada: resuelve el driver por nombre y el par emisor + credenciales por clave.

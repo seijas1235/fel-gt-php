@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit\Drivers\Infile;
+namespace Technovation\FelGt\Tests\Unit\Drivers\Infile;
 
 use Illuminate\Support\Facades\Http;
 use Orchestra\Testbench\TestCase;
-use TechPos\FelGt\Data\InfileCredentials;
-use TechPos\FelGt\Drivers\Infile\InfileProvider;
-use TechPos\FelGt\Exceptions\AuthenticationException;
-use TechPos\FelGt\Exceptions\RejectedByCertifierException;
-use TechPos\FelGt\Exceptions\ServiceUnavailableException;
+use Technovation\FelGt\Data\InfileCredentials;
+use Technovation\FelGt\Drivers\Infile\InfileProvider;
+use Technovation\FelGt\Exceptions\AuthenticationException;
+use Technovation\FelGt\Exceptions\RejectedByCertifierException;
+use Technovation\FelGt\Exceptions\ServiceUnavailableException;
 
 /**
  * Escenarios de transporte y rechazo simulados con Http::fake. Las respuestas

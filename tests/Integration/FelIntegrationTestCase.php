@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Integration;
+namespace Technovation\FelGt\Tests\Integration;
 
 use DateTimeImmutable;
 use DateTimeZone;
 use Orchestra\Testbench\TestCase;
-use TechPos\FelGt\Data\Address;
-use TechPos\FelGt\Data\Document;
-use TechPos\FelGt\Data\Issuer;
-use TechPos\FelGt\Enums\VatAffiliation;
-use TechPos\FelGt\FelGtServiceProvider;
-use TechPos\FelGt\Support\IdempotencyKey;
-use TechPos\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
+use Technovation\FelGt\Data\Address;
+use Technovation\FelGt\Data\Document;
+use Technovation\FelGt\Data\Issuer;
+use Technovation\FelGt\Enums\VatAffiliation;
+use Technovation\FelGt\FelGtServiceProvider;
+use Technovation\FelGt\Support\IdempotencyKey;
+use Technovation\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
 
 /**
  * Base de las pruebas de integracion opt-in. Se omiten si faltan variables de entorno; nunca llevan

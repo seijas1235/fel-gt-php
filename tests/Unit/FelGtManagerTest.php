@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit;
+namespace Technovation\FelGt\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use TechPos\FelGt\Data\Address;
-use TechPos\FelGt\Data\Issuer;
-use TechPos\FelGt\Data\InfileCredentials;
-use TechPos\FelGt\Data\ResolvedIssuer;
-use TechPos\FelGt\Enums\VatAffiliation;
-use TechPos\FelGt\Exceptions\ConfigurationException;
-use TechPos\FelGt\FelGtManager;
-use TechPos\FelGt\Testing\FakeProvider;
+use Technovation\FelGt\Data\Address;
+use Technovation\FelGt\Data\Issuer;
+use Technovation\FelGt\Data\InfileCredentials;
+use Technovation\FelGt\Data\ResolvedIssuer;
+use Technovation\FelGt\Enums\VatAffiliation;
+use Technovation\FelGt\Exceptions\ConfigurationException;
+use Technovation\FelGt\FelGtManager;
+use Technovation\FelGt\Testing\FakeProvider;
 
 final class FelGtManagerTest extends TestCase
 {

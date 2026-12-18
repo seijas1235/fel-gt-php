@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Drivers\Infile;
+namespace Technovation\FelGt\Drivers\Infile;
 
 use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
-use TechPos\FelGt\Data\InfileCredentials;
-use TechPos\FelGt\Exceptions\ServiceUnavailableException;
-use TechPos\FelGt\Support\Nit;
+use Technovation\FelGt\Data\InfileCredentials;
+use Technovation\FelGt\Exceptions\ServiceUnavailableException;
+use Technovation\FelGt\Support\Nit;
 
 /**
  * Cliente HTTP de Infile. Cada llamada recibe sus credenciales; no hay estado entre emisores.

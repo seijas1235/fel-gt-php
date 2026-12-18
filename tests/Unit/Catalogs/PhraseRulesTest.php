@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit\Catalogs;
+namespace Technovation\FelGt\Tests\Unit\Catalogs;
 
 use PHPUnit\Framework\TestCase;
-use TechPos\FelGt\Catalogs\PhraseRules;
-use TechPos\FelGt\Data\Complement;
-use TechPos\FelGt\Data\Document;
-use TechPos\FelGt\Data\Phrase;
-use TechPos\FelGt\Enums\DocumentType;
-use TechPos\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
+use Technovation\FelGt\Catalogs\PhraseRules;
+use Technovation\FelGt\Data\Complement;
+use Technovation\FelGt\Data\Document;
+use Technovation\FelGt\Data\Phrase;
+use Technovation\FelGt\Enums\DocumentType;
+use Technovation\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
 
 final class PhraseRulesTest extends TestCase
 {

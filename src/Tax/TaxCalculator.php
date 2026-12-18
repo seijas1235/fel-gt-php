@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tax;
+namespace Technovation\FelGt\Tax;
 
-use TechPos\FelGt\Data\Document;
-use TechPos\FelGt\Data\DocumentTotals;
-use TechPos\FelGt\Data\Item;
-use TechPos\FelGt\Data\ItemTotals;
-use TechPos\FelGt\Data\Tax;
-use TechPos\FelGt\Data\TaxAmount;
-use TechPos\FelGt\Enums\PricePolicy;
-use TechPos\FelGt\Enums\Rounding;
-use TechPos\FelGt\Exceptions\ValidationException;
-use TechPos\FelGt\Support\Money;
+use Technovation\FelGt\Data\Document;
+use Technovation\FelGt\Data\DocumentTotals;
+use Technovation\FelGt\Data\Item;
+use Technovation\FelGt\Data\ItemTotals;
+use Technovation\FelGt\Data\Tax;
+use Technovation\FelGt\Data\TaxAmount;
+use Technovation\FelGt\Enums\PricePolicy;
+use Technovation\FelGt\Enums\Rounding;
+use Technovation\FelGt\Exceptions\ValidationException;
+use Technovation\FelGt\Support\Money;
 
 /**
  * Calculo de impuestos y totales (regimen general) con bcmath.

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit;
+namespace Technovation\FelGt\Tests\Unit;
 
 use Orchestra\Testbench\TestCase;
-use TechPos\FelGt\FelGtManager;
-use TechPos\FelGt\FelGtServiceProvider;
+use Technovation\FelGt\FelGtManager;
+use Technovation\FelGt\FelGtServiceProvider;
 
 final class FelGtServiceProviderTest extends TestCase
 {
@@ -36,7 +36,7 @@ final class FelGtServiceProviderTest extends TestCase
         $this->app['config']->set('fel-gt.rounding', 'per_document');
         $this->app->forgetInstance(FelGtManager::class);
 
-        $this->assertInstanceOf(\TechPos\FelGt\Contracts\Provider::class, $this->app->make(FelGtManager::class)->driver('infile'));
+        $this->assertInstanceOf(\Technovation\FelGt\Contracts\Provider::class, $this->app->make(FelGtManager::class)->driver('infile'));
     }
 
     public function test_invalid_rounding_is_a_configuration_error(): void
@@ -44,7 +44,7 @@ final class FelGtServiceProviderTest extends TestCase
         $this->app['config']->set('fel-gt.rounding', 'por_mitad');
         $this->app->forgetInstance(FelGtManager::class);
 
-        $this->expectException(\TechPos\FelGt\Exceptions\ConfigurationException::class);
+        $this->expectException(\Technovation\FelGt\Exceptions\ConfigurationException::class);
 
         $this->app->make(FelGtManager::class)->driver('infile');
     }

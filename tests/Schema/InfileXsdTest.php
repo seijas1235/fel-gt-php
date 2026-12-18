@@ -2,31 +2,31 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Schema;
+namespace Technovation\FelGt\Tests\Schema;
 
 use DateTimeImmutable;
 use DateTimeZone;
 use DOMDocument;
 use PHPUnit\Framework\TestCase;
-use TechPos\FelGt\Catalogs\PhraseRules;
-use TechPos\FelGt\Data\Address;
-use TechPos\FelGt\Data\Complement;
-use TechPos\FelGt\Data\Document;
-use TechPos\FelGt\Data\Item;
-use TechPos\FelGt\Data\Phrase;
-use TechPos\FelGt\Data\ReferenceNote;
-use TechPos\FelGt\Data\Receiver;
-use TechPos\FelGt\Data\Tax;
-use TechPos\FelGt\Drivers\Infile\ComplementXmlWriter;
-use TechPos\FelGt\Drivers\Infile\XmlBuilder;
-use TechPos\FelGt\Enums\Currency;
-use TechPos\FelGt\Enums\DocumentType;
-use TechPos\FelGt\Enums\IdentificationType;
-use TechPos\FelGt\Enums\ItemType;
-use TechPos\FelGt\Enums\PricePolicy;
-use TechPos\FelGt\Enums\TaxType;
-use TechPos\FelGt\Tax\TaxCalculator;
-use TechPos\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
+use Technovation\FelGt\Catalogs\PhraseRules;
+use Technovation\FelGt\Data\Address;
+use Technovation\FelGt\Data\Complement;
+use Technovation\FelGt\Data\Document;
+use Technovation\FelGt\Data\Item;
+use Technovation\FelGt\Data\Phrase;
+use Technovation\FelGt\Data\ReferenceNote;
+use Technovation\FelGt\Data\Receiver;
+use Technovation\FelGt\Data\Tax;
+use Technovation\FelGt\Drivers\Infile\ComplementXmlWriter;
+use Technovation\FelGt\Drivers\Infile\XmlBuilder;
+use Technovation\FelGt\Enums\Currency;
+use Technovation\FelGt\Enums\DocumentType;
+use Technovation\FelGt\Enums\IdentificationType;
+use Technovation\FelGt\Enums\ItemType;
+use Technovation\FelGt\Enums\PricePolicy;
+use Technovation\FelGt\Enums\TaxType;
+use Technovation\FelGt\Tax\TaxCalculator;
+use Technovation\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
 
 /**
  * Valida el XML que genera XmlBuilder contra el XSD GT_Documento 0.2.0 (SAT Guatemala).

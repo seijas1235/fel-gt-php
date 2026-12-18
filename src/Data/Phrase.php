@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Data;
+namespace Technovation\FelGt\Data;
 
-use TechPos\FelGt\Support\Validation;
+use Technovation\FelGt\Support\Validation;
 
 /**
  * Frase SAT (`Frases/Frase`): tipo y escenario, con atributos opcionales

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Exceptions;
+namespace Technovation\FelGt\Exceptions;
 
 /**
  * Se alcanzo el limite diario de documentos del certificador.

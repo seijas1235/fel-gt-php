@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
- * Configuración de seijas1235/fel-gt-php. Ningún valor de este archivo es un secreto por sí mismo: las claves
+ * Configuración de technovation/fel-gt-php. Ningún valor de este archivo es un secreto por sí mismo: las claves
  * de `single_issuer` se leen de variables de entorno y están vacías si no se definen.
  *
  * Modo `multi` (por defecto): las credenciales, la URL base y las rutas llegan por llamada

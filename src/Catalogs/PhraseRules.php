@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Catalogs;
+namespace Technovation\FelGt\Catalogs;
 
-use TechPos\FelGt\Data\Document;
-use TechPos\FelGt\Data\Phrase;
-use TechPos\FelGt\Enums\DocumentType;
+use Technovation\FelGt\Data\Document;
+use Technovation\FelGt\Data\Phrase;
+use Technovation\FelGt\Enums\DocumentType;
 
 /**
  * Valida frases obligatorias, restricciones explícitas de escenario y la frase de exportación.

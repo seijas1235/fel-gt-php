@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Support;
+namespace Technovation\FelGt\Support;
 
 use Illuminate\Support\Arr;
-use TechPos\FelGt\Data\Address;
-use TechPos\FelGt\Data\DigifactCredentials;
-use TechPos\FelGt\Data\InfileCredentials;
-use TechPos\FelGt\Data\Issuer;
-use TechPos\FelGt\Data\ResolvedIssuer;
-use TechPos\FelGt\Enums\Environment;
-use TechPos\FelGt\Enums\VatAffiliation;
-use TechPos\FelGt\Exceptions\ConfigurationException;
+use Technovation\FelGt\Data\Address;
+use Technovation\FelGt\Data\DigifactCredentials;
+use Technovation\FelGt\Data\InfileCredentials;
+use Technovation\FelGt\Data\Issuer;
+use Technovation\FelGt\Data\ResolvedIssuer;
+use Technovation\FelGt\Enums\Environment;
+use Technovation\FelGt\Enums\VatAffiliation;
+use Technovation\FelGt\Exceptions\ConfigurationException;
 
 /**
  * Modo `single`: construye el unico emisor y sus credenciales desde `fel-gt.single_issuer`.

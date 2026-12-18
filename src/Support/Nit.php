@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Support;
+namespace Technovation\FelGt\Support;
 
 /**
  * NIT de Guatemala: cuerpo numerico y digito verificador por modulo 11.

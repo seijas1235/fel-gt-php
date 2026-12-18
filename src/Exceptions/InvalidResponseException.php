@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Exceptions;
+namespace Technovation\FelGt\Exceptions;
 
 /**
  * El certificador respondió con éxito pero la respuesta no trae un dato obligatorio (por ejemplo el XML

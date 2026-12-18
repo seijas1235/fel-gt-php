@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit\Drivers\Infile;
+namespace Technovation\FelGt\Tests\Unit\Drivers\Infile;
 
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\TestCase;
-use TechPos\FelGt\Data\VoidRequest;
-use TechPos\FelGt\Drivers\Infile\AnnulmentXmlBuilder;
-use TechPos\FelGt\Exceptions\ValidationException;
+use Technovation\FelGt\Data\VoidRequest;
+use Technovation\FelGt\Drivers\Infile\AnnulmentXmlBuilder;
+use Technovation\FelGt\Exceptions\ValidationException;
 
 final class AnnulmentXmlBuilderTest extends TestCase
 {

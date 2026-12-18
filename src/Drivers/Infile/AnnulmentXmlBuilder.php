@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Drivers\Infile;
+namespace Technovation\FelGt\Drivers\Infile;
 
 use DOMDocument;
-use TechPos\FelGt\Data\VoidRequest;
-use TechPos\FelGt\Exceptions\ValidationException;
-use TechPos\FelGt\Support\Nit;
+use Technovation\FelGt\Data\VoidRequest;
+use Technovation\FelGt\Exceptions\ValidationException;
+use Technovation\FelGt\Support\Nit;
 
 /**
  * Genera el XML de anulación con los atributos de los ejemplos de INFILE.

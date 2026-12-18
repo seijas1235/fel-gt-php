@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit\Drivers\Digifact;
+namespace Technovation\FelGt\Tests\Unit\Drivers\Digifact;
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Orchestra\Testbench\TestCase;
-use TechPos\FelGt\Data\DigifactCredentials;
-use TechPos\FelGt\Drivers\Digifact\DigifactProvider;
-use TechPos\FelGt\Drivers\Digifact\TokenStore;
-use TechPos\FelGt\Enums\Environment;
+use Technovation\FelGt\Data\DigifactCredentials;
+use Technovation\FelGt\Drivers\Digifact\DigifactProvider;
+use Technovation\FelGt\Drivers\Digifact\TokenStore;
+use Technovation\FelGt\Enums\Environment;
 
 /**
  * Override de URL base y rutas por llamada en Digifact, rutas oficiales y aislamiento del token por URL.

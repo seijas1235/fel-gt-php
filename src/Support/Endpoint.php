@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Support;
+namespace Technovation\FelGt\Support;
 
-use TechPos\FelGt\Enums\Environment;
+use Technovation\FelGt\Enums\Environment;
 
 /**
  * Valida la URL base y las rutas que la aplicacion pasa por llamada en las credenciales.

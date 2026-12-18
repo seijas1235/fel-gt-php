@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Drivers\Infile;
+namespace Technovation\FelGt\Drivers\Infile;
 
 use DOMDocument;
 use DOMElement;
-use TechPos\FelGt\Catalogs\PhraseRules;
-use TechPos\FelGt\Data\Address;
-use TechPos\FelGt\Data\Document;
-use TechPos\FelGt\Data\DocumentTotals;
-use TechPos\FelGt\Data\ItemTotals;
-use TechPos\FelGt\Data\Phrase;
-use TechPos\FelGt\Data\TaxAmount;
-use TechPos\FelGt\Enums\DocumentType;
-use TechPos\FelGt\Exceptions\ValidationException;
-use TechPos\FelGt\Support\Nit;
-use TechPos\FelGt\Tax\TaxCalculator;
+use Technovation\FelGt\Catalogs\PhraseRules;
+use Technovation\FelGt\Data\Address;
+use Technovation\FelGt\Data\Document;
+use Technovation\FelGt\Data\DocumentTotals;
+use Technovation\FelGt\Data\ItemTotals;
+use Technovation\FelGt\Data\Phrase;
+use Technovation\FelGt\Data\TaxAmount;
+use Technovation\FelGt\Enums\DocumentType;
+use Technovation\FelGt\Exceptions\ValidationException;
+use Technovation\FelGt\Support\Nit;
+use Technovation\FelGt\Tax\TaxCalculator;
 
 /**
  * Genera el DTE FEL (`GTDocumento/SAT/DTE/DatosEmision`) desde el DTO `Document`.

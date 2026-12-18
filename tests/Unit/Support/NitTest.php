@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit\Support;
+namespace Technovation\FelGt\Tests\Unit\Support;
 
 use PHPUnit\Framework\TestCase;
-use TechPos\FelGt\Support\Nit;
+use Technovation\FelGt\Support\Nit;
 
 final class NitTest extends TestCase
 {

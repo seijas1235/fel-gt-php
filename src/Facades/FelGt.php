@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Facades;
+namespace Technovation\FelGt\Facades;
 
 use Illuminate\Support\Facades\Facade;
 
 /**
  * Fachada del manager. Ejemplo: FelGt::driver('infile').
  *
- * @see \TechPos\FelGt\FelGtManager
+ * @see \Technovation\FelGt\FelGtManager
  */
 final class FelGt extends Facade
 {

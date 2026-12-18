@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Tests\Unit;
+namespace Technovation\FelGt\Tests\Unit;
 
 use Orchestra\Testbench\TestCase;
-use TechPos\FelGt\Data\ResolvedIssuer;
-use TechPos\FelGt\Enums\Environment;
-use TechPos\FelGt\Exceptions\ConfigurationException;
-use TechPos\FelGt\FelGtManager;
-use TechPos\FelGt\FelGtServiceProvider;
-use TechPos\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
+use Technovation\FelGt\Data\ResolvedIssuer;
+use Technovation\FelGt\Enums\Environment;
+use Technovation\FelGt\Exceptions\ConfigurationException;
+use Technovation\FelGt\FelGtManager;
+use Technovation\FelGt\FelGtServiceProvider;
+use Technovation\FelGt\Tests\Unit\Drivers\Infile\InfileFixtures;
 
 final class FelGtIssuerModeTest extends TestCase
 {

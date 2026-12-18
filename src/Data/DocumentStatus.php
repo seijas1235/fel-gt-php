@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TechPos\FelGt\Data;
+namespace Technovation\FelGt\Data;
 
-use TechPos\FelGt\Enums\DocumentState;
+use Technovation\FelGt\Enums\DocumentState;
 
 /**
  * Estado de un DTE consultado al certificador.

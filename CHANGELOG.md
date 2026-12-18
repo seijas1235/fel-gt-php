@@ -64,6 +64,6 @@ Primera versión preparada para publicación. Todavía no está en Packagist ni 
 
 ## Pendiente antes de publicar
 
-- Crear el repositorio `https://github.com/seijas1235/fel-gt`, subir `main` y la etiqueta `v0.1.0` (**pendiente**).
+- Crear el repositorio `https://github.com/seijas1235/fel-gt-php`, subir `main` y la etiqueta `v0.1.0` (**pendiente**).
 - Registro en Packagist y webhook de actualización (**pendiente**).
 - Revisión de `NOTICE` y de las atribuciones antes de la 1.0 (**pendiente**).

@@ -1,10 +1,10 @@
 {
-    "name": "seijas1235/fel-gt",
+    "name": "seijas1235/fel-gt-php",
     "description": "Facturación electrónica (FEL) de Guatemala para Laravel: núcleo común con drivers Infile y Digifact, sin base de datos.",
     "type": "library",
     "license": "MIT",
-    "homepage": "https://github.com/seijas1235/fel-gt",
-    "support": {"issues": "https://github.com/seijas1235/fel-gt/issues", "source": "https://github.com/seijas1235/fel-gt", "security": "https://github.com/seijas1235/fel-gt/security/policy"},
+    "homepage": "https://github.com/seijas1235/fel-gt-php",
+    "support": {"issues": "https://github.com/seijas1235/fel-gt-php/issues", "source": "https://github.com/seijas1235/fel-gt-php", "security": "https://github.com/seijas1235/fel-gt-php/security/policy"},
     "keywords": ["laravel", "fel", "guatemala", "sat", "dte", "infile", "digifact", "factura-electronica"],
     "authors": [
         {

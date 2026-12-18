@@ -1,4 +1,4 @@
-# Especificación de seijas1235/fel-gt
+# Especificación de seijas1235/fel-gt-php
 
 Estado: borrador de diseño (Fase 1). Versión del documento: 0.1.
 
@@ -255,7 +255,7 @@ Lo que NO se toma y por qué:
 
 ## 14. Qué necesita TechPOS para adoptarlo
 
-- Un **adaptador** `FiscalDocumentProvider` -> `seijas1235/fel-gt`. El contrato actual separa `sign`, `certify` y
+- Un **adaptador** `FiscalDocumentProvider` -> `seijas1235/fel-gt-php`. El contrato actual separa `sign`, `certify` y
   `certifyVoid` (firma y certificación en pasos); el paquete expone `issue()` y `void()` de una sola llamada, así
   que el adaptador debe: construir `Document` desde los pedidos/empresa de TechPOS, resolver `Issuer` y
   `Credentials` desde el perfil fiscal cifrado de la empresa (resolver por `company_id`), y mapear `IssueResult` a

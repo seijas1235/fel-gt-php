@@ -1,6 +1,6 @@
 # Uso como servicio independiente
 
-Estado: **guía de diseño. No está implementada** y no forma parte de `seijas1235/fel-gt`.
+Estado: **guía de diseño. No está implementada** y no forma parte de `seijas1235/fel-gt-php`.
 
 Este documento explica cómo podría exponerse el paquete como una API HTTP aparte, para aplicaciones que no
 quieran integrar la librería directamente, y por qué esa API no debe vivir dentro del paquete.
@@ -17,7 +17,7 @@ quieran integrar la librería directamente, y por qué esa API no debe vivir den
 - Un servicio aparte puede versionarse, desplegarse y auditarse por separado sin obligar a publicar una nueva versión
   de la librería.
 
-Conclusión: la API vive en un **proyecto Laravel separado** que **requiere** `seijas1235/fel-gt`. El paquete no cambia.
+Conclusión: la API vive en un **proyecto Laravel separado** que **requiere** `seijas1235/fel-gt-php`. El paquete no cambia.
 
 ## 2. Arquitectura propuesta
 
@@ -30,7 +30,7 @@ Servicio FEL (proyecto Laravel aparte)
     |-- base de datos: clientes, emisores, credenciales cifradas, documentos, auditoría
     |-- cola: trabajos de emisión y anulación
     v
-seijas1235/fel-gt (librería)  -->  Infile | Digifact (ambiente de pruebas o producción)
+seijas1235/fel-gt-php (librería)  -->  Infile | Digifact (ambiente de pruebas o producción)
 ```
 
 El servicio resuelve el emisor y las credenciales de cada cliente con el **modo multi** del paquete
@@ -96,7 +96,7 @@ Reglas de diseño:
 | Operador del servicio | Custodia de credenciales, disponibilidad, auditoría, cumplimiento de datos personales, respaldos, rotación de claves y respuesta a incidentes. |
 | Cliente de la API | Datos del documento (validez fiscal), contrato con el certificador, guardar su propio token y el UUID de autorización. |
 | Certificador (Infile, Digifact) | Certificación ante la SAT y disponibilidad de su servicio. |
-| `seijas1235/fel-gt` | Armado correcto del documento, validaciones locales, mapeo de errores y logs sin secretos. No custodia nada. |
+| `seijas1235/fel-gt-php` | Armado correcto del documento, validaciones locales, mapeo de errores y logs sin secretos. No custodia nada. |
 
 ## 8. Riesgos y mitigaciones
 
@@ -117,7 +117,7 @@ Reglas de diseño:
 
 1. Confirmar con el contador y con los certificadores que el modelo de custodia de credenciales de terceros es
    aceptable para ellos.
-2. Crear el proyecto Laravel aparte, con su propio repositorio, y fijar `seijas1235/fel-gt` en una versión concreta.
+2. Crear el proyecto Laravel aparte, con su propio repositorio, y fijar `seijas1235/fel-gt-php` en una versión concreta.
 3. Implementar primero el flujo de emisión con un solo cliente y el ambiente de pruebas; después anulación y consulta.
 4. Probar el aislamiento entre clientes y la idempotencia antes de abrir producción.
 5. Documentar el contrato de la API (OpenAPI) y su política de versiones.

@@ -8,7 +8,7 @@ correcciones de seguridad.
 ## Cómo reportar una vulnerabilidad
 
 **No abra un issue público** para una vulnerabilidad. Repórtela de forma privada usando la función de avisos de
-seguridad del repositorio de GitHub (pestaña *Security > Report a vulnerability* de [seijas1235/fel-gt](https://github.com/seijas1235/fel-gt))
+seguridad del repositorio de GitHub (pestaña *Security > Report a vulnerability* de [seijas1235/fel-gt-php](https://github.com/seijas1235/fel-gt-php))
 o por correo a **info@techpos.app**.
 
 Incluya, si es posible:
